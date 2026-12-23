@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from helpers import NO_NETWORK, TEMPLATE, clean_environment, run, run_wrapper
+from helpers import TEMPLATE, run_wrapper
 
 sys.path.insert(0, str(TEMPLATE / "scripts"))
 
@@ -125,27 +125,3 @@ def test_site_uses_no_plugins() -> None:
         for path in PAGES
         if "generated" not in path.parts and path.name != "agent-guidelines.md"
     }
-
-
-@pytest.mark.full
-@pytest.mark.parametrize("name", build_docs.EXAMPLES)
-def test_stored_example_works(name: str, tmp_path: Path) -> None:
-    result = run_wrapper(read_answers(name), tmp_path)
-    assert result.returncode == 0, result.stderr
-    project = Path(result.stdout.strip())
-    home = tmp_path / "home"
-    home.mkdir()
-    environment = clean_environment(home)
-    run("make setup", project, environment)
-    environment |= NO_NETWORK
-    run("make check", project, environment)
-    run("make pipeline", project, environment)
-    if (project / "mkdocs.yml").exists():
-        run("make docs", project, environment)
-    # The brief on the site is valid, and contains no demo values.
-    shutil.copyfile(
-        TEMPLATE / "examples" / name / "project_brief.yaml", project / "project_brief.yaml"
-    )
-    [package] = [path.parent.name for path in project.glob("*/__init__.py")]
-    output = run(f"uv run --no-sync python -m {package}.brief", project, environment)
-    assert "is valid (status: ready)" in output

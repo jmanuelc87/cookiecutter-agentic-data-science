@@ -36,7 +36,7 @@ question that is, but an agent can always find a target that is easy to predict.
 
 ## The test set is protected
 
-Cross-validation on the training data chooses the model. Only `make evaluate` reads the test set. The split
+Cross-validation on the training data chooses the model; for images, text and audio, one validation split is enough. Only `make evaluate` reads the test set. The split
 follows the brief: at random, by group or by time. The code stops if a row or a group is in both parts, or if
 training data is not older than test data.
 

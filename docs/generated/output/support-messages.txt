@@ -1,0 +1,5 @@
+$ uv run scripts/generate.py --answers examples/support-messages/answers.json --dry-run --output-dir ..
+The answers are valid. The project would be created in /path/to/support-messages
+
+$ uv run scripts/generate.py --answers examples/support-messages/answers.json --output-dir ..
+/path/to/support-messages

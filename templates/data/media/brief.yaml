@@ -1,0 +1,25 @@
+# Similar samples in both training and test data are the main risk with this kind of data. Name the
+# column whose values must stay together, such as patient, speaker, author, document, device or
+# session, and use it in `split` below. If there is none, a person must confirm that the samples are
+# independent: leave group_column empty and write their name in independence_confirmed_by.
+group_column: demo_group
+independence_confirmed_by: null
+
+# Does the data {{ {"image": "show", "text": "name", "audio": "record"}[cookiecutter.data_type] }} people? Is it sensitive, for example about health?
+involves_people: false
+is_sensitive: false
+# Who allows this use of the data, where it comes from, and its license or terms.
+usage_permission: "DEMO: not needed, because the data is synthetic."
+data_source: "DEMO: created by make_synthetic_data."
+data_license: "DEMO: no third-party terms."
+{% if cookiecutter.data_type == "text" %}
+# Languages of the texts, as codes such as en or es.
+languages: [en, es]
+{% else %}
+# Devices, places, light, noise or anything else that differs between {{ {"image": "images", "audio": "recordings"}[cookiecutter.data_type] }}, or empty if unknown.
+recording_conditions: "DEMO: two fictional {{ {"image": "cameras", "audio": "microphones"}[cookiecutter.data_type] }}."
+{% endif %}
+# May `make evaluate` copy a few {{ {"image": "images", "text": "texts", "audio": "recordings"}[cookiecutter.data_type] }} to reports/examples on this machine? They are never
+# sent to the tracking tool, committed to Git or shown in the documentation.
+examples_in_local_reports: false
+

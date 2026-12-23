@@ -1,4 +1,4 @@
-target_column: demo_churned
+target_column: {{ "demo_churned" if cookiecutter.data_type == "tabular" else cookiecutter.__demo_target }}
 # For two classes: the class that the decision is about. For more classes: leave it empty and list
 # all of them in `classes`.
 positive_class: 1

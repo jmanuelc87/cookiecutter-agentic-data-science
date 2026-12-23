@@ -3,6 +3,9 @@
 Figures and error analysis contain aggregated values only. The review list has row IDs.
 """
 
+{% if cookiecutter.data_type != "tabular" %}
+import shutil
+{% endif %}
 from pathlib import Path
 from typing import Any
 
@@ -16,9 +19,14 @@ import pandas as pd
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
+{% if cookiecutter.data_type != "tabular" %}
+from . import samples
+{% endif %}
 from .brief import Brief
 from .evaluation import FittedModel, anomaly_scores
+{% if cookiecutter.data_type == "tabular" %}
 from .features import feature_columns
+{% endif %}
 
 {% include "common/plot_helpers.py" %}
 
@@ -64,16 +72,23 @@ def feature_differences(model: FittedModel, test: pd.DataFrame) -> list[dict[str
         test: Test data.
 
     Returns:
-        Features and their difference in standard deviations, largest first. Empty if no row, or
+        {{ "Features" if cookiecutter.data_type == "tabular" else "Descriptions of the samples" }} and their difference in standard deviations, largest first. Empty if no row, or
         every row, is flagged.
     """
+{% if cookiecutter.data_type == "tabular" %}
     preprocessor = model.pipeline.named_steps["preprocess"]
     values = np.asarray(preprocessor.transform(test), dtype=float)
+{% else %}
+    names = [name for name in samples.NUMBERS if name in test]
+    values = test[names].to_numpy(dtype=float)
+{% endif %}
     flagged = anomaly_scores(model.pipeline, test) > model.settings["alert_threshold"]
     spread = values.std(axis=0)
     if flagged.all() or not flagged.any():
         return []
+{% if cookiecutter.data_type == "tabular" %}
     names = [name.split("__", 1)[1] for name in preprocessor.get_feature_names_out()]
+{% endif %}
     difference = values[flagged].mean(axis=0) - values[~flagged].mean(axis=0)
     result = [
         {"feature": name, "difference": float(change / width)}
@@ -136,3 +151,8 @@ def write_review_list(
     rows = rows.sort_values("score", ascending=False, kind="stable").head(REVIEW_ROWS)
     destination.parent.mkdir(parents=True, exist_ok=True)
     rows.to_csv(destination, index=False)
+{% if cookiecutter.data_type != "tabular" %}
+
+
+{% include "data/media/examples.py" %}
+{% endif %}

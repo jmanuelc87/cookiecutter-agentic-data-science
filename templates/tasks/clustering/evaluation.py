@@ -13,6 +13,9 @@ from typing import Any, Self
 import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator, TransformerMixin, clone
+{% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}
+from sklearn.cluster import KMeans
+{% endif %}
 from sklearn.metrics import (
     adjusted_rand_score,
     davies_bouldin_score,
@@ -28,6 +31,9 @@ from sklearn.model_selection import (
 )
 from sklearn.pipeline import Pipeline
 
+{% if cookiecutter.data_type != "tabular" %}
+from . import samples
+{% endif %}
 from .brief import Brief, load_brief
 from .config import (
     EvaluationConfig,
@@ -217,7 +223,11 @@ def finish_model(
         {
             "centers": centers.tolist(),
             "stability": group_stability(estimator, values, centers, config),
+{% if cookiecutter.data_type == "tabular" %}
             "profiles": group_profiles(frame, position + 1, brief.features),
+{% else %}
+            "profiles": group_profiles(frame, position + 1, samples.description_columns(frame)),
+{% endif %}
         },
     )
 
@@ -286,7 +296,7 @@ class ColumnShuffler(TransformerMixin, BaseEstimator):
         """
         self.seed = seed
 
-    def fit(self, X: pd.DataFrame, y: Any = None) -> Self:  # noqa: N803
+    def fit(self, X: {{ "pd.DataFrame" if cookiecutter.data_type == "tabular" else "np.ndarray" }}, y: Any = None) -> Self:  # noqa: N803
         """Do nothing except to remember the number of columns.
 
         Args:
@@ -299,6 +309,7 @@ class ColumnShuffler(TransformerMixin, BaseEstimator):
         self.n_features_in_ = X.shape[1]
         return self
 
+{% if cookiecutter.data_type == "tabular" %}
     def transform(self, X: pd.DataFrame) -> pd.DataFrame:  # noqa: N803
         """Shuffle the given rows. The same rows always give the same result.
 
@@ -312,6 +323,19 @@ class ColumnShuffler(TransformerMixin, BaseEstimator):
         return pd.DataFrame(
             {name: X[name].to_numpy()[rng.permutation(len(X))] for name in X}, index=X.index
         )
+{% else %}
+    def transform(self, X: np.ndarray) -> np.ndarray:  # noqa: N803
+        """Shuffle the given rows. The same rows always give the same result.
+
+        Args:
+            X: Features.
+
+        Returns:
+            Values of the same shape.
+        """
+        rng = np.random.default_rng(self.seed)
+        return np.column_stack([column[rng.permutation(len(X))] for column in np.asarray(X).T])
+{% endif %}
 
 
 def baseline_estimators(selected: Any, brief: Brief) -> dict[str, Any]:
@@ -324,8 +348,21 @@ def baseline_estimators(selected: Any, brief: Brief) -> dict[str, Any]:
     Returns:
         Unfitted baseline by name.
     """
+{% if cookiecutter.data_type == "tabular" or cookiecutter.framework == "sklearn" %}
     steps = [("shuffle", ColumnShuffler()), ("model", clone(selected))]
     return {"baseline_shuffled": Pipeline(steps)}
+{% else %}
+    steps = selected.steps if isinstance(selected, Pipeline) else [("model", selected)]
+    *before, (_, groups) = [(name, clone(step)) for name, step in steps]
+    simple = [
+        ("features", samples.simple_features(reduced=True)),
+        ("model", KMeans(groups.n_clusters, n_init=10, random_state=0)),
+    ]
+    return {
+        "baseline_shuffled": Pipeline([*before, ("shuffle", ColumnShuffler()), ("model", groups)]),
+        "baseline_simple": Pipeline(simple),
+    }
+{% endif %}
 
 
 def evidence_of_groups(metrics: dict[str, Scores], config: EvaluationConfig) -> str:

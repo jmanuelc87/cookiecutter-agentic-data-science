@@ -1,3 +1,4 @@
+{% set read = "pd.read_csv({})" if cookiecutter.data_type == "tabular" else "dataset.read_rows({}, finished_run)" %}
 {% set columns = {
   "regression": "\"prediction\"",
   "anomaly_detection": "\"score\", \"alert\"",
@@ -7,7 +8,7 @@ def test_prediction_from_raw_rows_matches_the_evaluated_rows(
     finished_run: Paths, brief: Brief
 ) -> None:
     bundle = model.load_model(finished_run.model)
-    test = pd.read_csv(finished_run.test)
+    test = {{ read.format("finished_run.test") }}
     raw = dataset.read_raw(
         finished_run.root / read_json(finished_run.run_record)["data"]["raw_path"]
     )

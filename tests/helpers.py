@@ -13,59 +13,52 @@ sys.path.insert(0, str(TEMPLATE / "scripts"))
 
 import generate  # noqa: E402
 
-OPTIONS = {
-    "task": ["classification", "regression", "forecasting", "anomaly_detection", "clustering"],
-    "framework": ["sklearn", "pytorch"],
-    "tracking": ["mlflow", "wandb"],
-    "data_versioning": ["dvc", "none"],
-    "docs": ["mkdocs", "none"],
-}
+DATA_TYPES = ["tabular", "image", "text", "audio"]
+TASKS = ["classification", "regression", "forecasting", "anomaly_detection", "clustering"]
+FRAMEWORKS = ["sklearn", "pytorch"]
 LICENSES = ["none", "MIT", "Apache-2.0", "MITNC-1.0"]
 
 
-def is_valid(answers: dict[str, str]) -> bool:
-    """Clustering is only available with scikit-learn."""
-    return (answers["task"], answers["framework"]) != ("clustering", "pytorch")
+def is_valid(data_type: str, task: str, framework: str) -> bool:
+    """Tell whether the template offers a combination; written independently of the wrapper."""
+    if data_type == "tabular":
+        return (task, framework) != ("clustering", "pytorch")
+    return task != "forecasting" and (data_type == "text" or framework == "pytorch")
 
 
-def add_license(answers: dict[str, str]) -> dict[str, str]:
-    """Rotate the licenses: each one meets every task, framework and docs value."""
-    versioning = OPTIONS["data_versioning"].index(answers["data_versioning"])
-    tracking = OPTIONS["tracking"].index(answers["tracking"])
-    return {**answers, "license": LICENSES[2 * versioning + tracking]}
+def rotated(position: int) -> dict[str, str]:
+    """Rotate the other options, so that every value and every pair of tools appears often."""
+    return {
+        "tracking": ("mlflow", "wandb")[position % 2],
+        "data_versioning": ("dvc", "none")[position // 2 % 2],
+        "docs": ("mkdocs", "none")[position // 4 % 2],
+        "license": LICENSES[(position + position // 4) % 4],
+    }
 
 
 COMBINATIONS = [
-    add_license(answers)
-    for values in itertools.product(*OPTIONS.values())
-    if is_valid(answers := dict(zip(OPTIONS, values, strict=True)))
+    {"data_type": data_type, "task": task, "framework": framework, **rotated(position)}
+    for position, (data_type, task, framework) in enumerate(
+        values for values in itertools.product(DATA_TYPES, TASKS, FRAMEWORKS) if is_valid(*values)
+    )
+]
+
+# The only projects that are installed and trained: one for each task.
+OPTION_NAMES = ["task", "data_type", "framework", "tracking", "data_versioning", "docs", "license"]
+FULL = [
+    dict(zip(OPTION_NAMES, values, strict=True))
+    for values in (
+        ("classification", "tabular", "sklearn", "mlflow", "dvc", "mkdocs", "none"),
+        ("regression", "audio", "pytorch", "wandb", "none", "none", "Apache-2.0"),
+        ("forecasting", "tabular", "sklearn", "wandb", "dvc", "mkdocs", "MIT"),
+        ("anomaly_detection", "image", "pytorch", "mlflow", "dvc", "none", "MITNC-1.0"),
+        ("clustering", "text", "sklearn", "mlflow", "none", "mkdocs", "MIT"),
+    )
 ]
 
 
-def full_combinations() -> list[dict[str, str]]:
-    """Choose one project for each valid task and framework.
-
-    Each framework meets all four pairs of tracking and data versioning. The two frameworks of a task
-    have different pairs, and one of them has a documentation site.
-    """
-    result = []
-    for framework, name in enumerate(OPTIONS["framework"]):
-        for task, task_name in enumerate(OPTIONS["task"]):
-            pair = 3 - task if framework else task % 4
-            chosen = {
-                "task": task_name,
-                "framework": name,
-                "tracking": OPTIONS["tracking"][pair // 2],
-                "data_versioning": OPTIONS["data_versioning"][pair % 2],
-                "docs": OPTIONS["docs"][framework ^ (task in (1, 2))],
-            }
-            if is_valid(chosen):
-                result.append(add_license(chosen))
-    return result
-
-
 def combination_id(answers: dict[str, str]) -> str:
-    """Name a combination, for example `classification-sklearn-mlflow-dvc-mkdocs-MIT`."""
+    """Name a combination, for example `text-clustering-sklearn-mlflow-dvc-mkdocs-MIT`."""
     return "-".join(f"no_{name}" if value == "none" else value for name, value in answers.items())
 
 
@@ -74,7 +67,7 @@ def generate_project(output_dir: Path, **answers: Any) -> Path:
     answers = {"project_name": "Test Project", "author_name": "Test Team", **answers}
     resolved = generate.complete_answers(answers)
     generate.check_names(resolved)
-    generate.check_framework(resolved)
+    generate.check_combination(resolved)
     generate.check_copyright(resolved)
     return generate.generate(answers, resolved, output_dir)
 

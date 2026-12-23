@@ -1,0 +1,43 @@
+# [person]: a person gave this fact.
+# [agent]: the agent wrote it, and a person checked it.
+status: ready  # [agent] set after every fact below was known
+
+business_problem: "Checking every part by eye is too slow, so defects reach the customers."  # [person]
+decision_supported: "Which parts a person takes off the line and checks."  # [person]
+
+label_column: defect  # [person] 1 for the few known defects; used only for evaluation
+alert_budget: 0.02  # [person] people can check 2 of 100 parts
+training_may_contain_anomalies: true  # [person] nobody has checked all old photos
+id_columns: [sample_id]  # [agent] every manifest has this column
+
+group_column: batch_id  # [person] parts of one batch look almost the same
+independence_confirmed_by: null
+
+involves_people: false  # [person] the camera sees only the part
+is_sensitive: false  # [person]
+usage_permission: "The plant manager approved the use of the photos."  # [person]
+data_source: "Camera at the end of production line 2."  # [person]
+data_license: "Internal data; not for use outside the company."  # [person]
+recording_conditions: "One fixed camera with its own light; the lamp was replaced in March."  # [person]
+examples_in_local_reports: true  # [person] the team wants to see the flagged parts on this machine
+
+prediction_time: "Right after the photo is taken, before the part is packed."  # [person]
+unavailable_at_prediction: [inspector_note]  # [agent] written after a check
+
+primary_metric: precision_at_budget  # [person] the time of the checkers is limited
+minimum_score: 0.3  # [person]
+reviewer: "Head of quality control"  # [person]
+
+split:
+  strategy: group  # [person] the model must work for new batches
+  column: batch_id  # [agent] the same as group_column
+
+data_sensitivity: internal  # [person]
+
+external_services:
+  data_allowed: false  # [person]
+  run_data_allowed: false  # [person]
+  cloud_gpu_allowed: false  # [person]
+
+other_constraints:
+  - "Do not mirror or rotate photos in training; the position of the holes matters."  # [person]

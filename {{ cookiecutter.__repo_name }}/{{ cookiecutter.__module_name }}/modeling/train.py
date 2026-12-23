@@ -1,4 +1,4 @@
-"""Select a model with cross-validation and fit it on all training data."""
+"""Select a model {{ "with cross-validation" if cookiecutter.data_type == "tabular" else "on the training data" }} and fit it on all training data."""
 
 import logging
 import platform
@@ -9,8 +9,10 @@ from importlib.metadata import version
 from pathlib import Path
 from typing import Any
 
+{% if cookiecutter.data_type == "tabular" %}
 import pandas as pd
 
+{% endif %}
 from .. import tracking
 from ..brief import load_brief
 from ..config import (
@@ -20,7 +22,11 @@ from ..config import (
     setup_logging,
     write_json,
 )
+{% if cookiecutter.data_type == "tabular" %}
 from ..dataset import hash_data
+{% else %}
+from ..dataset import hash_data, read_rows
+{% endif %}
 from ..evaluation import (
     METRICS,
     TASK,
@@ -39,6 +45,9 @@ from .model import (
     save_model,
     used_device,
 )
+{% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}
+from .pretrained import describe_model
+{% endif %}
 
 logger = logging.getLogger(__name__)
 
@@ -78,7 +87,11 @@ def run(paths: Paths) -> None:
     brief = load_brief(paths)
     config = load_training_config(paths)
     evaluation = load_evaluation_config(paths)
+{% if cookiecutter.data_type == "tabular" %}
     frame = pd.read_csv(paths.train)
+{% else %}
+    frame = read_rows(paths.train, paths)
+{% endif %}
 
     with tracking.start_run(paths, brief, job="train") as tracker:
         candidates = candidate_models(config, brief)
@@ -100,6 +113,9 @@ def run(paths: Paths) -> None:
         metadata = {
             "model": candidates[best].model_dump(),
             "features": feature_columns(frame, brief),
+{% if cookiecutter.data_type != "tabular" %}
+            "preprocessing": config.preprocessing.model_dump(),
+{% endif %}
             "run_id": tracker.run_id,
             "git_commit": origin["commit"],
         }
@@ -146,12 +162,23 @@ def run(paths: Paths) -> None:
                 "data": {"raw_path": raw_path, "sha256": raw_hash, "training_rows": len(frame)},
                 "git": origin,
                 "device": used_device(model.pipeline),
+{% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}
+                "pretrained_model": describe_model(config.model),
+{% endif %}
                 "environment": {
                     "python": platform.python_version(),
                     "platform": platform.platform(),
                     "scikit-learn": version("scikit-learn"),
 {% if cookiecutter.framework == "pytorch" %}
                     "torch": version("torch"),
+{% if cookiecutter.data_type == "image" %}
+                    "torchvision": version("torchvision"),
+{% elif cookiecutter.data_type == "audio" %}
+                    "torchaudio": version("torchaudio"),
+{% endif %}
+{% if cookiecutter.data_type != "tabular" %}
+                    "transformers": version("transformers"),
+{% endif %}
 {% endif %}
                 },
                 "metrics": scores,

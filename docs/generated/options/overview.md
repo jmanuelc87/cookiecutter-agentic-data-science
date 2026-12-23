@@ -1,10 +1,11 @@
 | Option | Values | Default | Rules |
 | --- | --- | --- | --- |
 | [`project_name`](#project_name) | text | `My Data Science Project` | Free text on one line. Must start with a letter, because the package name is derived from it. At most 60 characters. |
-| [`description`](#description) | text | `A tabular machine learning project.` | Free text on one line. At most 300 characters. |
+| [`description`](#description) | text | `A machine learning project.` | Free text on one line. At most 300 characters. |
 | [`author_name`](#author_name) | text | `Your Name` | Free text on one line. At most 100 characters. |
 | [`github_owner`](#github_owner) | text | empty | Empty, @user or @org/team. |
 | [`python_version`](#python_version) | `3.12`, `3.13`, `3.14` | `3.12` | Exactly one of the values |
+| [`data_type`](#data_type) | `tabular`, `image`, `text`, `audio` | `tabular` | Exactly one of the values |
 | [`task`](#task) | `classification`, `regression`, `forecasting`, `anomaly_detection`, `clustering` | `classification` | Exactly one of the values |
 | [`framework`](#framework) | `sklearn`, `pytorch` | `sklearn` | Exactly one of the values |
 | [`tracking`](#tracking) | `mlflow`, `wandb` | `mlflow` | Exactly one of the values |

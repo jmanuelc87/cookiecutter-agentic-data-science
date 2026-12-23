@@ -30,6 +30,19 @@ UNUSED = {
         "{{ cookiecutter.framework }}" != "pytorch",
         [MODULE / "modeling" / "network.py", "tests/test_network.py"],
     ),
+    "tabular data": (
+        "{{ cookiecutter.data_type }}" == "tabular",
+        [MODULE / "samples.py"],
+    ),
+    "no network for files": (
+        "{{ cookiecutter.data_type }}" == "tabular" or "{{ cookiecutter.framework }}" != "pytorch",
+        [
+            MODULE / "modeling" / "encoder.py",
+            MODULE / "modeling" / "pretrained.py",
+            "tests/test_encoder.py",
+            "tests/test_pretrained.py",
+        ],
+    ),
     "no MkDocs": (
         "{{ cookiecutter.docs }}" != "mkdocs",
         ["mkdocs.yml", "docs", MODULE / "docs_results.py", "tests/test_docs_results.py"],

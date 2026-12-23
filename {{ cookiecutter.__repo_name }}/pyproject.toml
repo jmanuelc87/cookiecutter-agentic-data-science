@@ -20,10 +20,22 @@ dependencies = [
 {% endif %}
   "numpy>=2.3",
   "pandas>=3.0,<4",
+{% if cookiecutter.data_type == "image" %}
+  "pillow>=12.0,<14",
+{% endif %}
   "pydantic>=2.12,<3",
   "python-dotenv>=1.1",
   "pyyaml>=6.0",
+{% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}
+  "safetensors>=0.6",
+{% endif %}
   "scikit-learn>=1.10,<2",
+{% if cookiecutter.data_type == "audio" %}
+  "soundfile>=0.14,<1",
+{% endif %}
+{% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}
+  "transformers>=5.27,<6",
+{% endif %}
 {% if cookiecutter.tracking == "wandb" %}
   "wandb>=0.24,<1",
 {% endif %}
@@ -50,9 +62,17 @@ docs = [
 {% endif %}
 {% if cookiecutter.framework == "pytorch" %}
 # The CPU and GPU builds are the same PyTorch version from different indexes.
-# Change the version in both groups, and the CUDA index below, at the same time.
+# Change the version{% if cookiecutter.data_type in ["image", "audio"] %}s{% endif %} in both groups, and the CUDA index below, at the same time.
+{% if cookiecutter.data_type == "image" %}
+cpu = ["torch=={{ cookiecutter._torch_version }}", "torchvision=={{ cookiecutter._torchvision_version }}"]
+gpu = ["torch=={{ cookiecutter._torch_version }}", "torchvision=={{ cookiecutter._torchvision_version }}"]
+{% elif cookiecutter.data_type == "audio" %}
+cpu = ["torch=={{ cookiecutter._torch_version }}", "torchaudio=={{ cookiecutter._torchaudio_version }}"]
+gpu = ["torch=={{ cookiecutter._torch_version }}", "torchaudio=={{ cookiecutter._torchaudio_version }}"]
+{% else %}
 cpu = ["torch=={{ cookiecutter._torch_version }}"]
 gpu = ["torch=={{ cookiecutter._torch_version }}"]
+{% endif %}
 {% endif %}
 
 [build-system]
@@ -78,6 +98,12 @@ torch = [
   { index = "pytorch-cpu", group = "cpu", marker = "sys_platform == 'linux'" },
   { index = "pytorch-{{ cookiecutter._cuda_index }}", group = "gpu", marker = "sys_platform == 'linux'" },
 ]
+{% if cookiecutter.data_type in ["image", "audio"] %}
+{{ {"image": "torchvision", "audio": "torchaudio"}[cookiecutter.data_type] }} = [
+  { index = "pytorch-cpu", group = "cpu", marker = "sys_platform == 'linux'" },
+  { index = "pytorch-{{ cookiecutter._cuda_index }}", group = "gpu", marker = "sys_platform == 'linux'" },
+]
+{% endif %}
 
 [[tool.uv.index]]
 name = "pytorch-cpu"
@@ -112,7 +138,7 @@ warn_unused_ignores = true
 warn_redundant_casts = true
 
 [[tool.mypy.overrides]]
-module = ["joblib.*", "sklearn.*"]
+module = ["joblib.*", "sklearn.*"{% if cookiecutter.data_type == "audio" %}, "soundfile.*", "torchaudio.*"{% elif cookiecutter.data_type == "image" %}, "torchvision.*"{% endif %}{% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}, "huggingface_hub.*", "transformers.*"{% endif %}]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

@@ -6,7 +6,16 @@
 status: demo
 
 {% set task = cookiecutter.task %}
-{% if task == "classification" %}
+{% if cookiecutter.data_type != "tabular" %}
+{% set thing = {"image": "photos of parts", "text": "messages of customers", "audio": "recordings of machines"}[cookiecutter.data_type] %}
+business_problem: "DEMO: a fictional company cannot look through all its {{ thing }}."
+decision_supported: "DEMO: {{ {
+  "classification": "which " ~ thing ~ " a person handles first.",
+  "regression": "which " ~ thing ~ " have a value outside the usual range.",
+  "anomaly_detection": "which " ~ thing ~ " a person checks each day.",
+  "clustering": "how many teams handle the " ~ thing ~ ", and which team gets which.",
+}[task] }}"
+{% elif task == "classification" %}
 business_problem: "DEMO: customers of a fictional subscription service cancel their plan."
 decision_supported: "DEMO: which customers receive a retention offer each month."
 {% elif task == "regression" %}
@@ -24,6 +33,15 @@ decision_supported: "DEMO: how many versions of the newsletter to write, and for
 {% endif %}
 
 {% include "tasks/" ~ task ~ "/brief.yaml" %}
+{% if cookiecutter.data_type != "tabular" %}
+# The columns that identify one sample. The manifest always has this one.
+id_columns: [sample_id]
+
+{% include "data/media/brief.yaml" %}
+prediction_time: "DEMO: every night, for the samples of the day."
+# Columns that are filled in only after the prediction is made.
+unavailable_at_prediction: []
+{% else %}
 {% if task != "forecasting" %}
 # Columns that together identify one row. They are never used as features.
 id_columns: [{{ {"anomaly_detection": "demo_payment_id"}.get(task, "demo_customer_id") }}]
@@ -41,6 +59,7 @@ unavailable_at_prediction: [demo_review_note]
 {% else %}
 # Columns that are filled in only after the groups are used.
 unavailable_at_prediction: []
+{% endif %}
 {% endif %}
 
 {% if task == "classification" %}
@@ -64,14 +83,14 @@ minimum_score: 0.95
 primary_metric: average_precision
 # How results are accepted: a minimum test score, a named person who reviews them, or both.
 minimum_score: 0.3
-reviewer: "DEMO: head of payments"
+reviewer: "DEMO: head of {{ "payments" if cookiecutter.data_type == "tabular" else "operations" }}"
 {% else %}
 # silhouette, davies_bouldin or stability
 primary_metric: silhouette
 # How results are accepted: a minimum test score, a named person who reviews them, or both.
 # For davies_bouldin the score is the maximum acceptable value.
-minimum_score: 0.45
-reviewer: "DEMO: head of marketing"
+minimum_score: {{ 0.45 if cookiecutter.data_type == "tabular" else 0.3 }}
+reviewer: "DEMO: head of {{ "marketing" if cookiecutter.data_type == "tabular" else "operations" }}"
 {% endif %}
 
 {% if task == "forecasting" %}
@@ -82,12 +101,19 @@ split:
 
 {% else %}
 split:
-  # random: rows are independent
-  # group:  rows of the same group stay together, for example several per customer
+  # random: rows are independent{% if cookiecutter.data_type != "tabular" %}; a person must confirm it above{% endif %}
+
+  # group:  rows of the same group stay together, for example several per {{ "customer" if cookiecutter.data_type == "tabular" else "person" }}
   # time:   train on the past, test on the future
+{% if cookiecutter.data_type == "tabular" %}
   strategy: random
   # The group or time column. Leave empty for random.
   column: null
+{% else %}
+  strategy: group
+  # The group or time column. Leave empty for random.
+  column: demo_group
+{% endif %}
 
 {% endif %}
 # synthetic (demo only), public, internal, confidential or restricted

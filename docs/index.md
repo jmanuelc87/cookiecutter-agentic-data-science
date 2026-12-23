@@ -94,8 +94,9 @@ The path depends on where you cloned the template.
 
 ## Next steps
 
-- See three complete cases, from the first request to the project brief, in [Examples](examples/index.md).
+- See five complete cases, from the first request to the project brief, in [Examples](examples/index.md).
 - Read the design rules, and the reason for each, in [Opinions](opinions.md).
+- Work with [images, text or audio](data-types/index.md).
 - Go from a new project to a finished model with [Using the template](using-the-template.md).
 
 ## Directory structure

@@ -1,16 +1,19 @@
+{% set read = "pd.read_csv({})" if cookiecutter.data_type == "tabular" else "dataset.read_rows({}, finished_run)" %}
+{% if cookiecutter.data_type == "tabular" %}
 def test_an_id_is_never_accepted_as_a_feature(frame: pd.DataFrame, brief: Brief) -> None:
     changed = brief.model_copy(update={"features": [*brief.features, *brief.id_columns]})
     with pytest.raises(ValueError, match="must not be features"):
         features.feature_columns(frame, changed)
 
 
+{% endif %}
 def test_only_training_rows_decide_the_number_of_groups(
     finished_run: Paths,
     brief: Brief,
     evaluation_config: EvaluationConfig,
     training_config: TrainingConfig,
 ) -> None:
-    train = pd.read_csv(finished_run.train)
+    train = {{ read.format("finished_run.train") }}
     record = read_json(finished_run.run_record)
     scores = {
         name: evaluation.cross_validate(
@@ -34,11 +37,11 @@ def test_centers_and_profiles_come_from_training_rows_only(
     finished_run: Paths, brief: Brief
 ) -> None:
     fitted = model.load_model(finished_run.model).model
-    train = pd.read_csv(finished_run.train)
+    train = {{ read.format("finished_run.train") }}
     groups, _ = evaluation.assign_groups(fitted, train)
     values = evaluation.transform(fitted.pipeline, train)
     for number, center in enumerate(fitted.settings["centers"], start=1):
         np.testing.assert_allclose(values[groups == number].mean(axis=0), center, atol=0.01)
-    expected = evaluation.group_profiles(train, groups, brief.features)
+    expected = evaluation.group_profiles(train, groups, {{ "brief.features" if cookiecutter.data_type == "tabular" else "samples.description_columns(train)" }})
     for profile, other in zip(fitted.settings["profiles"], expected, strict=True):
         assert profile == pytest.approx(other)

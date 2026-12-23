@@ -1,6 +1,6 @@
 # Column with 1 for known anomalies and 0 for normal rows, or empty. It is used only to compare and
 # evaluate models, never to fit them.
-label_column: demo_is_anomaly
+label_column: {{ "demo_is_anomaly" if cookiecutter.data_type == "tabular" else cookiecutter.__demo_target }}
 # Share of rows that people can check. It decides the alert threshold.
 alert_budget: 0.05
 # Set false only if every training row is known to be normal.

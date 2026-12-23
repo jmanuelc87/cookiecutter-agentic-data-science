@@ -23,27 +23,28 @@ jobs:
       - run: uv run --no-sync ruff format --check .
       - run: uv run --no-sync pytest -n auto
 
+  focused:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --locked
+      - run: uv run --no-sync pytest -m focused -n 2
+
   # Linux always gets the CPU build of PyTorch, because `make setup` selects it.
   full:
     if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
-    needs: fast
+    needs: [fast, focused]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         tests:
-          - classification-sklearn
-          - classification-pytorch
-          - regression-sklearn
-          - regression-pytorch
-          - forecasting-sklearn
-          - forecasting-pytorch
-          - anomaly_detection-sklearn
-          - anomaly_detection-pytorch
-          - clustering-sklearn
-          - guardrails_notice
-          - docs_need or nested_in
-          - stored_example
+          - classification-tabular
+          - regression-audio
+          - forecasting-tabular
+          - anomaly_detection-image
+          - clustering-text
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2

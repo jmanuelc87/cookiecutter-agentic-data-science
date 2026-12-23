@@ -13,11 +13,12 @@ import pytest
 from sklearn.dummy import DummyClassifier
 {% endif %}
 
-from {{ cookiecutter.__module_name }} import {% if task == "forecasting" %}dataset, {% endif %}evaluation, features
+from {{ cookiecutter.__module_name }} import {% if task == "forecasting" or (cookiecutter.data_type != "tabular" and task != "regression") %}dataset, {% endif %}evaluation, features{% if cookiecutter.data_type != "tabular" and task == "clustering" %}, samples{% endif %}
+
 from {{ cookiecutter.__module_name }}.brief import Brief{% if task != "forecasting" %}, SplitBrief{% endif %}{% if task == "anomaly_detection" %}, load_brief{% endif %}
 
 from {{ cookiecutter.__module_name }}.config import (
-{% if task == "classification" %}
+{% if task == "classification" or (cookiecutter.data_type != "tabular" and task == "anomaly_detection") %}
     CandidateConfig,
 {% endif %}
     EvaluationConfig,

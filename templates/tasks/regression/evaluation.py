@@ -26,6 +26,9 @@ from sklearn.model_selection import (
 )
 from sklearn.pipeline import Pipeline
 
+{% if cookiecutter.data_type != "tabular" %}
+from . import samples
+{% endif %}
 from .brief import Brief, load_brief
 from .config import (
     EvaluationConfig,
@@ -121,8 +124,14 @@ def baseline_estimators(selected: Any, brief: Brief) -> dict[str, Any]:
     """
 {% if cookiecutter.framework == "sklearn" %}
     return {"baseline_dummy": DummyRegressor(strategy="median")}
-{% else %}
+{% elif cookiecutter.data_type == "tabular" %}
     return {"baseline_dummy": DummyRegressor(strategy="median"), "baseline_linear": Ridge()}
+{% else %}
+    simple = samples.simple_features(reduced=False)
+    return {
+        "baseline_dummy": DummyRegressor(strategy="median"),
+        "baseline_simple": Pipeline([("features", simple), ("model", Ridge())]),
+    }
 {% endif %}
 
 

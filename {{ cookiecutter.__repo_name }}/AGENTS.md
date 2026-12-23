@@ -2,7 +2,7 @@
 
 {{ cookiecutter.description }}
 
-{{ {"forecasting": "Forecasting of time series", "anomaly_detection": "Tabular anomaly detection"}.get(cookiecutter.task, "Tabular " ~ cookiecutter.task) }} with {% if cookiecutter.framework == "pytorch" %}PyTorch{% else %}scikit-learn{% endif %}, {% if cookiecutter.tracking == "mlflow" %}MLflow{% else %}Weights & Biases (W&B){% endif %}{% if cookiecutter.data_versioning == "dvc" %}, DVC{% endif %}{% if cookiecutter.docs == "mkdocs" %}, MkDocs{% endif %} and uv.
+{{ {"forecasting": "Forecasting of time series"}.get(cookiecutter.task, cookiecutter.data_type | capitalize ~ " " ~ cookiecutter.task | replace("_", " ")) }} with {% if cookiecutter.framework == "pytorch" %}PyTorch{% else %}scikit-learn{% endif %}, {% if cookiecutter.tracking == "mlflow" %}MLflow{% else %}Weights & Biases (W&B){% endif %}{% if cookiecutter.data_versioning == "dvc" %}, DVC{% endif %}{% if cookiecutter.docs == "mkdocs" %}, MkDocs{% endif %} and uv.
 
 ## Workflow
 
@@ -28,9 +28,12 @@
 {% if cookiecutter.framework == "pytorch" %}
 | `make setup-gpu` | install the CUDA build of PyTorch instead, on Lightning.ai |
 | `make gpu-check` | show the GPU setup and run one training step on CUDA |
+{% if cookiecutter.data_type != "tabular" %}
+| `make fetch-model` | **people only**: download the pretrained model of `configs/training.yaml` |
 {% endif %}
-| `make data`, `make features` | validate raw data; build features and split |
-| `make train` | choose a model with {{ "backtesting" if cookiecutter.task == "forecasting" else "cross-validation" }} and train it |
+{% endif %}
+| `make data`, `make features` | {{ "validate raw data" if cookiecutter.data_type == "tabular" else "check every sample, write `reports/data_report.json`" }}; build features and split |
+| `make train` | choose a model with {{ "backtesting" if cookiecutter.task == "forecasting" else "cross-validation" if cookiecutter.data_type == "tabular" else "a validation split" }} and train it |
 | `make evaluate` | score the model and the baselines on the test set |
 | `make pipeline` | everything from data to evaluate |
 | `make predict` | {{ {"forecasting": "forecast the periods after the history", "clustering": "find the group of the rows"}.get(cookiecutter.task, "score the rows") }} in `data.scoring_path` |
@@ -59,9 +62,12 @@ To fix style, run `uv run --no-sync ruff check --fix .` and `uv run --no-sync ru
 | `configs/training.yaml` | data paths, candidate models, seed |
 | `configs/evaluation.yaml` | **protected** split and evaluation settings |
 | `{{ cookiecutter.__module_name }}/dataset.py` | loading, `SCHEMA`, synthetic data |
+{% if cookiecutter.data_type != "tabular" %}
+| `{{ cookiecutter.__module_name }}/samples.py` | everything about {{ {"image": "images", "text": "texts", "audio": "recordings"}[cookiecutter.data_type] }}: read, check, prepare, describe, create |
+{% endif %}
 | `{{ cookiecutter.__module_name }}/features.py` | features and preprocessing for train and predict |
 | `{{ cookiecutter.__module_name }}/evaluation.py` | **protected** splits, leakage checks, metrics, baselines |
-| `{{ cookiecutter.__module_name }}/modeling/` | model, training and prediction |
+| `{{ cookiecutter.__module_name }}/modeling/` | model, training and prediction{% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}; layers in `encoder.py`{% endif %} |
 | `{{ cookiecutter.__module_name }}/plots.py` | figures and error analysis |
 | `{{ cookiecutter.__module_name }}/tracking.py` | the only module that imports {% if cookiecutter.tracking == "mlflow" %}`mlflow`{% else %}`wandb`{% endif %} |
 | `tests/test_guardrails.py` | **protected** leakage, test set and baseline tests |
@@ -79,8 +85,11 @@ To fix style, run `uv run --no-sync ruff check --fix .` and `uv run --no-sync ru
 - Follow the project license and the user's instructions about which tools may access the project.
 - Do not read or print sensitive raw data. Use `SCHEMA`, the data dictionary and
   `make_synthetic_data`.
+{% if cookiecutter.data_type != "tabular" %}
+{% include "data/media/docs/agent_rules.md" %}
+{% endif %}
 - Never edit `data/raw`. Never commit data, models or secrets.
-- Choose models with {{ "backtesting" if cookiecutter.task == "forecasting" else "cross-validation" }} on training data. Only the evaluate step reads the test set.
+- Choose models with {{ "backtesting" if cookiecutter.task == "forecasting" else "cross-validation" if cookiecutter.data_type == "tabular" else "the validation split or cross-validation" }} on training data. Only the evaluate step reads the test set.
 {% if cookiecutter.task == "forecasting" %}
 - Features use only what is known at the forecast origin. Put anything learned from several series in
   `build_preprocessor`, never in `build_features`.
@@ -103,6 +112,10 @@ To fix style, run `uv run --no-sync ruff check --fix .` and `uv run --no-sync ru
 Ask for explicit user approval before you:
 
 - run `make promote`
+{% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}
+- choose a pretrained model or run `make fetch-model`
+- add flips, rotations or other augmentation that can change the meaning of a sample
+{% endif %}
 {% if cookiecutter.task == "clustering" %}
 - give names to the groups
 {% endif %}

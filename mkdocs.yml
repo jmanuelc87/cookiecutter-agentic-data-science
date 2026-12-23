@@ -21,6 +21,13 @@ nav:
       - "1. Customer churn": examples/customer-churn.md
       - "2. Store sales": examples/store-sales.md
       - "3. Customer segments": examples/customer-segments.md
+      - "4. Support messages": examples/support-messages.md
+      - "5. Part defects": examples/part-defects.md
+  - Data types:
+      - data-types/index.md
+      - Images: data-types/images.md
+      - Text: data-types/text.md
+      - Audio: data-types/audio.md
   - All options: all-options.md
   - Contributing: contributing.md
   - Related projects: related.md

@@ -12,7 +12,7 @@ import pytest
 import yaml
 from cookiecutter.exceptions import FailedHookException
 from cookiecutter.main import cookiecutter
-from helpers import COMBINATIONS, TEMPLATE, generate_project, run_wrapper
+from helpers import COMBINATIONS, TEMPLATE, combination_id, generate_project, run_wrapper
 
 CONTEXT = json.loads((TEMPLATE / "cookiecutter.json").read_text(encoding="utf-8"))
 SCHEMA = json.loads((TEMPLATE / "answers.schema.json").read_text(encoding="utf-8"))
@@ -54,6 +54,9 @@ def test_agent_instructions() -> None:
         ("forecasting", "store-sales-forecast", False),
         ("anomaly-detection", "unusual-payments", False),
         ("clustering", "customer-groups", False),
+        ("image-classification", "leaf-diseases", False),
+        ("text-classification", "support-messages", False),
+        ("audio-regression", "pump-wear", False),
     ],
 )
 def test_example_answers(example: str, name: str, licensed: bool, tmp_path: Path) -> None:
@@ -71,12 +74,12 @@ def test_example_answers(example: str, name: str, licensed: bool, tmp_path: Path
     assert set(content) == {"answers", "template_version", "template_commit"}
 
 
-def test_there_is_one_example_for_every_task() -> None:
-    tasks = [
-        json.loads(path.read_text(encoding="utf-8"))["task"]
-        for path in (TEMPLATE / "examples").glob("*.json")
-    ]
+def test_there_is_one_example_for_every_task_and_data_type() -> None:
+    examples = [json.loads(p.read_text("utf-8")) for p in (TEMPLATE / "examples").glob("*.json")]
+    tasks = [answers["task"] for answers in examples if answers["data_type"] == "tabular"]
     assert sorted(tasks) == sorted(PUBLIC["task"])
+    others = [answers["data_type"] for answers in examples if answers["data_type"] != "tabular"]
+    assert sorted(others) == sorted(set(PUBLIC["data_type"]) - {"tabular"})
 
 
 def test_dry_run_creates_nothing(tmp_path: Path) -> None:
@@ -92,6 +95,13 @@ def test_dry_run_creates_nothing(tmp_path: Path) -> None:
         ({"framework": "jax"}, ["framework", "sklearn, pytorch"]),
         ({"task": "ranking"}, ["task", ", ".join(PUBLIC["task"])]),
         ({"task": "clustering", "framework": "pytorch"}, ["framework", "clustering", "sklearn"]),
+        ({"data_type": "video"}, ["data_type", ", ".join(PUBLIC["data_type"])]),
+        (
+            {"data_type": "text", "task": "forecasting"},
+            ["task", "text data", "regression with a time split", "tabular"],
+        ),
+        ({"data_type": "image", "framework": "sklearn"}, ["framework", "image", "Use pytorch"]),
+        ({"data_type": "audio"}, ["framework", "audio", "Use pytorch", "already calculated"]),
         ({"python_version": 3.12}, ["python_version", "3.12, 3.13, 3.14"]),
         ({"description": "{{ cookiecutter }}"}, ["description", "template syntax"]),
         ({"author_name": "{% raw %}"}, ["author_name", "template syntax"]),
@@ -103,6 +113,7 @@ def test_dry_run_creates_nothing(tmp_path: Path) -> None:
         ({"project_name": "Class"}, ["project_name", "keyword"]),
         ({"project_name": "License"}, ["project_name", "clashes"]),
         ({"project_name": "Data"}, ["project_name", "clashes"]),
+        ({"project_name": "Torchaudio"}, ["project_name", "clashes"]),
         ({"project_name": "¡!"}, ["project_name", "identifier"]),
         ({"_torch_version": "1.0"}, ["_torch_version", "unknown option"]),
     ],
@@ -200,13 +211,11 @@ def test_special_characters(
 
 
 @pytest.mark.parametrize("version", PUBLIC["python_version"])
-@pytest.mark.parametrize(
-    ("task", "framework"), sorted({(a["task"], a["framework"]) for a in COMBINATIONS})
-)
+@pytest.mark.parametrize("answers", COMBINATIONS, ids=combination_id)
 def test_style_for_every_python_version(
-    task: str, framework: str, version: str, tmp_path: Path
+    answers: dict[str, str], version: str, tmp_path: Path
 ) -> None:
-    project = generate_project(tmp_path, task=task, framework=framework, python_version=version)
+    project = generate_project(tmp_path, **answers, python_version=version)
     for command in (["check"], ["format", "--check"]):
         style = subprocess.run(
             ["ruff", *command, "--no-cache", "."], cwd=project, capture_output=True, text=True
@@ -222,21 +231,26 @@ def test_plain_cookiecutter_works_and_checks_the_name(tmp_path: Path) -> None:
     for name in ("2 fast", "import", "Pandas"):
         with pytest.raises(FailedHookException):
             cookiecutter(str(TEMPLATE), extra_context={"project_name": name}, **options)
-    with pytest.raises(FailedHookException):
-        answers = {"project_name": "Trial", "task": "clustering", "framework": "pytorch"}
-        cookiecutter(str(TEMPLATE), extra_context=answers, **options)
+    for wrong in (
+        {"task": "clustering", "framework": "pytorch"},
+        {"data_type": "image", "framework": "sklearn"},
+        {"data_type": "text", "task": "forecasting"},
+    ):
+        with pytest.raises(FailedHookException):
+            cookiecutter(str(TEMPLATE), extra_context={"project_name": "Trial"} | wrong, **options)
     assert {path.name for path in tmp_path.iterdir()} == {project.name, "replay"}
 
 
-@pytest.mark.parametrize("framework", PUBLIC["framework"])
+@pytest.mark.parametrize(
+    ("data_type", "framework"),
+    sorted({(a["data_type"], a["framework"]) for a in COMBINATIONS}),
+)
 def test_training_and_prediction_steps_are_the_same_for_every_task(
-    framework: str, tmp_path: Path
+    data_type: str, framework: str, tmp_path: Path
 ) -> None:
-    tasks = [a["task"] for a in COMBINATIONS if a["framework"] == framework]
-    projects = [
-        generate_project(tmp_path / task, task=task, framework=framework)
-        for task in dict.fromkeys(tasks)
-    ]
+    options = {"data_type": data_type, "framework": framework}
+    tasks = [a["task"] for a in COMBINATIONS if options.items() <= a.items()]
+    projects = [generate_project(tmp_path / task, task=task, **options) for task in tasks]
     assert len(projects) >= 4
     for name in ("modeling/train.py", "modeling/predict.py", "tracking.py"):
         assert len({(path / "test_project" / name).read_bytes() for path in projects}) == 1
@@ -257,33 +271,44 @@ def test_hooks_only_touch_local_files() -> None:
         assert imports <= {"keyword", "sys", "shutil", "pathlib"}
 
 
-@pytest.mark.parametrize("version", PUBLIC["python_version"])
-def test_one_lockfile_covers_every_pytorch_build(version: str, tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("data_type", "package", "version"),
+    [
+        *(("tabular", None, version) for version in PUBLIC["python_version"]),
+        ("image", "torchvision", PUBLIC["python_version"][0]),
+        ("audio", "torchaudio", PUBLIC["python_version"][-1]),
+    ],
+)
+def test_one_lockfile_covers_every_pytorch_build(
+    data_type: str, package: str | None, version: str, tmp_path: Path
+) -> None:
     """Needs network access to read package metadata; downloads no PyTorch build."""
-    project = generate_project(tmp_path, framework="pytorch", python_version=version)
+    options = {"data_type": data_type, "framework": "pytorch", "python_version": version}
+    project = generate_project(tmp_path, **options)
     uv = shutil.which("uv")
     assert uv
     subprocess.run([uv, "lock", "--quiet"], cwd=project, check=True)
 
-    def torch_lines(group: str) -> set[str]:
+    def requirements(group: str, name: str) -> set[str]:
         command = [uv, "export", "--frozen", "--only-group", group, "--no-hashes", "--no-header"]
         output = subprocess.run(command, cwd=project, capture_output=True, text=True, check=True)
-        return {line for line in output.stdout.splitlines() if line.startswith("torch==")}
+        return {line for line in output.stdout.splitlines() if line.startswith(f"{name}==")}
 
-    torch, cuda = CONTEXT["_torch_version"], CONTEXT["_cuda_index"]
-    mac = "sys_platform == 'darwin'"
-    for group, build in (("cpu", "cpu"), ("gpu", cuda)):
-        versions = {}
-        for line in torch_lines(group):
-            requirement, _, marker = line.partition(" ; ")
-            versions["mac" if mac in marker else "linux"] = requirement
-        assert versions == {"mac": f"torch=={torch}", "linux": f"torch=={torch}+{build}"}
+    cuda, mac = CONTEXT["_cuda_index"], "sys_platform == 'darwin'"
     lock = tomllib.loads((project / "uv.lock").read_text(encoding="utf-8"))
-    sources = {
-        p["version"]: p["source"]["registry"] for p in lock["package"] if p["name"] == "torch"
-    }
-    assert sources == {
-        torch: "https://pypi.org/simple",
-        f"{torch}+cpu": "https://download.pytorch.org/whl/cpu",
-        f"{torch}+{cuda}": f"https://download.pytorch.org/whl/{cuda}",
-    }
+    for name in ("torch", package) if package else ("torch",):
+        number = CONTEXT[f"_{name}_version"]
+        for group, build in (("cpu", "cpu"), ("gpu", cuda)):
+            versions = {}
+            for line in requirements(group, name):
+                requirement, _, marker = line.partition(" ; ")
+                versions["mac" if mac in marker else "linux"] = requirement
+            assert versions == {"mac": f"{name}=={number}", "linux": f"{name}=={number}+{build}"}
+        sources = {
+            p["version"]: p["source"]["registry"] for p in lock["package"] if p["name"] == name
+        }
+        assert sources == {
+            number: "https://pypi.org/simple",
+            f"{number}+cpu": "https://download.pytorch.org/whl/cpu",
+            f"{number}+{cuda}": f"https://download.pytorch.org/whl/{cuda}",
+        }

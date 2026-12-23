@@ -10,16 +10,29 @@ REPRO := $(RUN) dvc repro $(if $(FORCE),--force)
 RAW_DATA := $(shell sed -n 's/^  raw_path: *//p' configs/training.yaml)
 SCORING_DATA := $(shell sed -n 's/^  scoring_path: *//p' configs/training.yaml)
 DATASET := data/interim/dataset.csv
+{% if cookiecutter.data_type != "tabular" %}
+# Files that were added, changed or removed after the last run of a step. A folder changes when a file
+# in it is added or removed.
+changed = $(if $(wildcard $(2)),$(shell find $(wildcard $(1)) -newer $(2) 2>/dev/null | head -n 1))
+RAW_FILES = $(if $(call changed,$(dir $(RAW_DATA))files,$(DATASET)),FORCE)
+SCORING_FILES = $(if $(call changed,$(dir $(SCORING_DATA))files,$(PREDICTIONS)),FORCE)
+{% endif %}
 SPLITS := data/processed/train.csv
 MODEL := models/model/metadata.json
 RESULTS := reports/run.json
 PREDICTIONS := data/processed/predictions.csv
 SETTINGS := project_brief.yaml $(PACKAGE)/brief.py $(PACKAGE)/config.py
+{% if cookiecutter.data_type == "tabular" %}
 RULES := configs/evaluation.yaml $(PACKAGE)/evaluation.py $(PACKAGE)/features.py
+{% else %}
+RULES := configs/evaluation.yaml $(PACKAGE)/evaluation.py $(PACKAGE)/features.py $(PACKAGE)/samples.py
+{% endif %}
 {% if cookiecutter.framework == "sklearn" %}
 MODELING := $(PACKAGE)/modeling/model.py
-{% else %}
+{% elif cookiecutter.data_type == "tabular" %}
 MODELING := $(PACKAGE)/modeling/model.py $(PACKAGE)/modeling/network.py
+{% else %}
+MODELING := $(addprefix $(PACKAGE)/modeling/,model.py network.py encoder.py pretrained.py)
 {% endif %}
 {% endif %}
 
@@ -31,6 +44,9 @@ MODELING := $(PACKAGE)/modeling/model.py $(PACKAGE)/modeling/network.py
 .PHONY: help setup data features train evaluate predict promote lint typecheck test check pipeline
 {% if cookiecutter.framework == "pytorch" %}
 .PHONY: setup-gpu gpu-check
+{% endif %}
+{% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}
+.PHONY: fetch-model
 {% endif %}
 
 help:  ## Show the available commands
@@ -77,10 +93,14 @@ predict: $(PREDICTIONS)  ## Apply the model to data.scoring_path
 pipeline: evaluate  ## Run everything from data to evaluate
 
 # Writes the synthetic dataset if it is missing. Delete this rule when you use real data.
-data/raw/demo.csv data/raw/demo_scoring.csv:
+{{ "data/raw/demo.csv data/raw/demo_scoring.csv" if cookiecutter.data_type == "tabular" else "data/raw/manifest.csv data/raw/scoring/manifest.csv" }}:
 	$(RUN) python -m $(PACKAGE).dataset demo
 
+{% if cookiecutter.data_type == "tabular" %}
 $(DATASET): $(RAW_DATA) $(SETTINGS) $(PACKAGE)/dataset.py configs/training.yaml
+{% else %}
+$(DATASET): $(RAW_DATA) $(RAW_FILES) $(SETTINGS) $(PACKAGE)/dataset.py $(PACKAGE)/samples.py configs/training.yaml
+{% endif %}
 	$(RUN) python -m $(PACKAGE).dataset validate
 
 $(SPLITS): $(DATASET) $(SETTINGS) $(RULES)
@@ -92,8 +112,13 @@ $(MODEL): $(SPLITS) $(MODELING) $(PACKAGE)/modeling/train.py $(PACKAGE)/tracking
 $(RESULTS): $(MODEL) $(MODELING) $(PACKAGE)/plots.py $(PACKAGE)/tracking.py
 	$(RUN) python -m $(PACKAGE).evaluation
 
-$(PREDICTIONS): $(SCORING_DATA) $(MODEL) $(PACKAGE)/modeling/predict.py
+$(PREDICTIONS): $(SCORING_DATA){% if cookiecutter.data_type != "tabular" %} $(SCORING_FILES){% endif %} $(MODEL) $(PACKAGE)/modeling/predict.py
 	$(RUN) python -m $(PACKAGE).modeling.predict
+{% if cookiecutter.data_type != "tabular" %}
+
+.PHONY: FORCE
+FORCE:
+{% endif %}
 
 {% endif %}
 {% if cookiecutter.framework == "pytorch" %}
@@ -106,6 +131,11 @@ setup-gpu:  ## Install the CUDA build of PyTorch; use this on Lightning.ai inste
 gpu-check:  ## Show the GPU setup and run one tiny training step on CUDA
 	$(RUN) python -m $(PACKAGE).modeling.network gpu-check
 
+{% if cookiecutter.data_type != "tabular" %}
+fetch-model:  ## Download the pretrained model of the settings (a person must confirm)
+	@$(RUN) python -m $(PACKAGE).modeling.pretrained
+
+{% endif %}
 {% endif %}
 promote:  ## Make the evaluated candidate the champion (a person must confirm)
 	@$(RUN) python -m $(PACKAGE).tracking

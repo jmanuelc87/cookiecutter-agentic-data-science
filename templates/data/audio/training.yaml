@@ -1,0 +1,13 @@
+# How recordings are prepared: one channel, one sample rate, then a log-mel spectrogram. The model sees
+# clips of clip_seconds. Shorter recordings are filled with silence. For longer ones, segments
+# averages the results of all clips of the file, and center uses only the clip in the middle.
+preprocessing:
+  sample_rate: 16000
+  mono: average
+  mel_bands: 40
+  window: 512
+  hop: 160
+  clip_seconds: 1.0
+  long_files: segments
+  minimum_seconds: 0.1
+  silence_level: 0.001

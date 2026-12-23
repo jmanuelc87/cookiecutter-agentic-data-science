@@ -66,6 +66,8 @@ On a Lightning.ai machine with a GPU, use the [GPU commands](#gpus-on-lightninga
 - the moment of prediction, and the columns that are not yet known then
 - the metric and the smallest acceptable score
 - the split: at random, by group or by time
+- for images, text and audio: whether people are involved, the permission to use the data, and its languages or
+  recording conditions
 - how sensitive the data is, and what may leave the machine
 
 Open the project in your coding agent and ask:
@@ -82,7 +84,8 @@ Every [example](examples/index.md) has a completed brief.
 
 ## Add your data
 
-Put the original files in `data/raw`, and do not change them again. Git ignores them.
+Put the original files in `data/raw`, and do not change them again. Git ignores them. For images, text and audio, see
+[Your files](data-types/index.md#your-files).
 
 With DVC, record their version:
 
@@ -121,7 +124,7 @@ Complete the first task in CUSTOMIZE.md, then run make check. Show me the result
 make pipeline
 ```
 
-This checks the data, builds the features, chooses a model with cross-validation, and scores it and the baselines on
+This checks the data, builds the features, chooses a model within the training data, and scores it and the baselines on
 the test set. Run one part with `make data`, `make features`, `make train` or `make evaluate`. Steps whose inputs did
 not change are skipped.
 
@@ -224,6 +227,8 @@ Without DVC, Make runs the same steps. You must then keep old versions of the da
 | `still points to the synthetic demo data` | Set `raw_path` in `configs/training.yaml` to your file. |
 | `row IDs appear in both training and evaluation data` | The ID columns do not identify a single row. Correct `id_columns`, or remove duplicates. |
 | `training data is not strictly older than evaluation data` | Check the split column. The code does not allow future rows in the training data. |
+| `… reports/data_report.json has their IDs` | Look at the listed samples, then correct the manifest. |
+| `… is not on this machine. Ask a person to run make fetch-model` | Download the pretrained model that `configs/training.yaml` names. |
 | `CUDA is not available` | Use a machine with an NVIDIA GPU, and run `make setup-gpu`. |
 | `WANDB_MODE is offline` | Promotion needs W&B online mode. See [MLflow or W&B](#mlflow-or-wb). |
 | `promotion needs a person to confirm it` | Run `make promote` yourself in a terminal. |

@@ -21,7 +21,7 @@ uv sync
 | `scripts/generate.py` | checks the answers and generates a project |
 | `hooks/` | checks before, and cleaning after, the generation |
 | `{{ cookiecutter.__repo_name }}/` | the files of the generated projects |
-| `templates/` | code of each task, and code that several tasks share |
+| `templates/` | code of each task and of each data type, and code that they share |
 | `examples/` | example answers, and the cases on this site |
 | `docs/` | this site |
 
@@ -33,16 +33,29 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-These fast tests generate projects for all combinations of the main options, but do not install them. One test
-needs the internet, to look up PyTorch versions.
+These fast tests generate a project for each of the 25 valid combinations of data type, task and framework, but do not
+install them. One test needs the internet, to look up PyTorch versions.
 
-The full tests install projects and run their commands. They download several gigabytes the first time:
+The focused tests install a project to check one feature, without training a model:
 
 ```bash
-uv run pytest -m full -n 4
+uv run pytest -m focused -n 2
 ```
 
-GitHub runs the fast tests for every change, and the full tests on `main` and on demand. Do not weaken or skip a test
+The five full tests, one for each task, install a project, train its default model and run every command. They download
+several gigabytes the first time:
+
+```bash
+uv run pytest -m full -n 2
+```
+
+No other combination is trained by the tests. This runs the same full test for any of them:
+
+```bash
+uv run scripts/full_test.py --data-type text --task classification --framework pytorch
+```
+
+GitHub runs the fast and focused tests for every change, and the full tests on `main` and on demand. Do not weaken or skip a test
 to make it pass.
 
 ## Add an option
@@ -51,7 +64,7 @@ to make it pass.
 2. Add the same values and default to `answers.schema.json`, and to `examples/answers.json`.
 3. Use the option in the project files with `{% if %}` blocks. A tag alone on a line leaves no
    blank line. List files that only this option needs in `hooks/post_gen_project.py`.
-4. In `tests/helpers.py`, add it to `OPTIONS` and choose its values in `full_combinations`. In
+4. In `tests/helpers.py`, add it to `rotated` and to the five projects in `FULL`. In
    `tests/test_generated.py`, add its files, and the words that must not appear without it.
 5. Describe it in `AGENTS.md`, in `docs/all-options.md`, and in the project's `AGENTS.md`, `README.md` and docs.
 6. Increase `_template_version` in `cookiecutter.json` and `version` in `pyproject.toml`.
@@ -87,6 +100,25 @@ it was written for one task.
 5. In `tests/test_full.py`, add the output columns, and deliberate mistakes that the guardrail tests must
    notice. Add an answers file to `examples/` and the project to `.github/workflows/ci.yml`.
 
+### Add a data type
+
+A data type is behind a second, smaller contract, so tasks do not know what a sample is, and data code does not know the
+task. Its code is in `templates/data/<type>/`; `templates/data/media/` has what images, text and audio share.
+
+1. Add the value as in "Add an option", and its valid combinations to `check_combination` in `scripts/generate.py`, to the
+   pre-generation hook and to `is_valid` in `tests/helpers.py`.
+2. Create `templates/data/<type>/` with the files below:
+
+   | File | Content |
+   |---|---|
+   | `samples.py` | `read_content`, `inspect` (check and describe), `load` or `clean` (prepare), `simple_features` for the baseline, `make_sample` (synthetic), `write_example` |
+   | `config.py`, `training.yaml` | `PreprocessingConfig` and its defaults |
+   | `test_samples.py` | unusual inputs, such as empty, damaged or very large samples |
+
+3. Add its layers to `templates/data/media/encoder.py`: `augment`, `Inputs` (batches), `SampleEncoder` and `SampleDecoder`.
+4. The synthetic samples need a category, a number, unusual samples and groups, so that they work for every task.
+5. Give estimators rows of the manifest, never loaded files. Splits then work as for tables.
+
 ### Add a license
 
 1. Download the official text, unchanged, to the `licenses/` folder of the project files, as `<value>.txt`. Add its
@@ -102,7 +134,8 @@ it was written for one task.
 
 ## Change the PyTorch version
 
-`_torch_version` and `_cuda_index` in `cookiecutter.json` belong together. Change both, then run the tests. One of
+`_torch_version`, `_torchvision_version`, `_torchaudio_version` and `_cuda_index` in `cookiecutter.json` belong together:
+each torchvision and torchaudio version works with certain PyTorch versions only. Change them together, then run the tests. One of
 them checks that the lockfile works for every platform and Python version.
 
 ## Change this site

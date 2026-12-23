@@ -41,9 +41,12 @@ The layout and conventions follow
 [Cookiecutter Data Science](https://cookiecutter-data-science.drivendata.org/): the pipeline can be
 repeated from raw data, raw data never changes, and shared notebook code moves into the package.
 
+{% if cookiecutter.data_type != "tabular" %}
+{% include "data/media/docs/readme.md" %}
+{% endif %}
 ## How results stay honest
 
-{% include "tasks/" ~ cookiecutter.task ~ "/rules.md" %}
+{% include "tasks/" ~ cookiecutter.task ~ "/rules.md" if cookiecutter.data_type == "tabular" else "data/media/docs/rules.md" %}
 
 ## Tracking
 
@@ -65,7 +68,7 @@ W&B runs offline and stores runs and models in `.tracking/`, so no account is ne
 3. Upload earlier runs with `uv run --no-sync wandb sync .tracking/wandb/offline-run-*`.
 4. Set `WANDB_MODE=online` in `.env` to upload new runs directly.
 
-Raw data, data rows and source code are not uploaded. The model, its metadata, metrics and figures
+Raw data, data rows{% if cookiecutter.data_type != "tabular" %}, samples{% endif %} and source code are not uploaded. The model, its metadata, metrics and figures
 are.
 {% endif %}
 
@@ -78,7 +81,13 @@ make it the `champion`.{% if cookiecutter.tracking == "wandb" %} This links the 
 `dvc.yaml` defines the pipeline. DVC versions data and models, and {% if cookiecutter.tracking == "mlflow" %}MLflow{% else %}W&B{% endif %} keeps the history of
 experiments. Commit `dvc.yaml`, `dvc.lock` and `*.dvc` files to Git.
 
+{% if cookiecutter.data_type == "tabular" %}
 - **Add raw data:** `uv run --no-sync dvc add data/raw/<file>`
+{% else %}
+- **Add raw data:** `uv run --no-sync dvc add data/raw/manifest.csv data/raw/files`. Do not add all of
+  `data/raw`, because Git tracks a file in it. A file that is added, changed or removed marks the pipeline
+  as changed.
+{% endif %}
 - **Repeat unchanged steps:** `make pipeline FORCE=1`. DVC normally skips them, and then no new
   tracking run is created.
 - **Add a remote**, for example on S3. Keep credentials in `.dvc/config.local`, which Git ignores:
@@ -123,8 +132,10 @@ One `uv.lock` covers all three. Windows and Intel Macs are not supported.
 To change the PyTorch version, find a CUDA index that has it on
 [pytorch.org](https://pytorch.org/get-started/locally/). Then, in one change to `pyproject.toml`:
 
-1. Set the new version in both the `cpu` and `gpu` groups.
-2. Replace `{{ cookiecutter._cuda_index }}` in the index name, its URL and `tool.uv.sources`.
+1. Set the new version in both the `cpu` and `gpu` groups.{% if cookiecutter.data_type in ["image", "audio"] %} Upgrade {{ "`torchvision`" if cookiecutter.data_type == "image" else "`torchaudio`" }} in the same change, to the
+   version that belongs to it.{% endif %}
+
+2. Replace `{{ cookiecutter._cuda_index }}` in the index name, its URL and {{ "every entry of " if cookiecutter.data_type in ["image", "audio"] }}`tool.uv.sources`.
 3. Run `make setup` and `make check`, then `make setup-gpu` and `make gpu-check` on a GPU machine.
 {% endif %}
 {% if cookiecutter.docs == "mkdocs" %}

@@ -4,6 +4,7 @@
   "author_name": "Data Science Team",
   "github_owner": "",
   "python_version": "3.12",
+  "data_type": "tabular",
   "task": "anomaly_detection",
   "framework": "sklearn",
   "tracking": "mlflow",

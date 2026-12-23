@@ -1,3 +1,5 @@
+{% set tabular = cookiecutter.data_type == "tabular" %}
+{% set network = "TabularEstimator" if tabular else "SampleEstimator" %}
 {% set classification = cookiecutter.task == "classification" %}
 """Build, fit, save and load the chosen model, and predict new rows."""
 
@@ -14,17 +16,31 @@ import joblib
 import pandas as pd
 {% if cookiecutter.framework == "sklearn" %}
 {% if classification %}
+{% if tabular %}
 from sklearn.ensemble import HistGradientBoostingClassifier
+{% endif %}
 from sklearn.linear_model import LogisticRegression
 {% else %}
+{% if tabular %}
 from sklearn.ensemble import HistGradientBoostingRegressor
+{% endif %}
 from sklearn.linear_model import Ridge
 {% endif %}
 {% endif %}
 from sklearn.pipeline import Pipeline
 
 from ..brief import Brief
+{% if cookiecutter.data_type == "text" %}
+from ..config import (
+    CandidateConfig,
+    PreprocessingConfig,
+    TrainingConfig,
+    read_json,
+    write_json,
+)
+{% else %}
 from ..config import CandidateConfig, TrainingConfig, read_json, write_json
+{% endif %}
 {% if classification %}
 from ..evaluation import (
     FittedModel,
@@ -41,7 +57,7 @@ from ..evaluation import FittedModel
 {% endif %}
 from ..features import build_features, build_preprocessor, feature_columns
 {% if cookiecutter.framework == "pytorch" %}
-from .network import TabularEstimator
+from .network import {{ network }}
 {% endif %}
 
 {% if not classification %}
@@ -54,6 +70,11 @@ logger = logging.getLogger(__name__)
 {% include "common/model_candidates.py" %}
 
 
+{% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}
+{% include "common/model_network_options.py" %}
+
+
+{% endif %}
 def build_estimator(candidate: CandidateConfig, config: TrainingConfig) -> Any:
     """Create the unfitted estimator for one candidate.
 
@@ -74,6 +95,7 @@ def build_estimator(candidate: CandidateConfig, config: TrainingConfig) -> Any:
     if candidate.kind == "ridge":
         return Ridge(random_state=config.seed, **candidate.params)
 {% endif %}
+{% if tabular %}
     if candidate.kind == "gradient_boosting":
         # Built-in early stopping would ignore the project's split strategy.
 {% if classification %}
@@ -83,9 +105,15 @@ def build_estimator(candidate: CandidateConfig, config: TrainingConfig) -> Any:
 {% endif %}
             early_stopping=False, random_state=config.seed, **candidate.params
         )
+{% endif %}
 {% else %}
+{% if tabular %}
     if candidate.kind == "mlp":
         return TabularEstimator(seed=config.seed, device=config.device, **candidate.params)
+{% else %}
+    if candidate.kind == "network":
+        return SampleEstimator(**network_options(config), **candidate.params)
+{% endif %}
 {% endif %}
     raise ValueError(f"unknown model kind in configs/training.yaml: {candidate.kind}")
 
@@ -104,7 +132,7 @@ def fit_estimator(estimator: Any, frame: pd.DataFrame, brief: Brief) -> Pipeline
     features = frame[feature_columns(frame, brief)]
     pipeline = Pipeline([("preprocess", build_preprocessor(features)), ("model", estimator)])
 {% if cookiecutter.framework == "pytorch" %}
-    if isinstance(estimator, TabularEstimator):
+    if isinstance(estimator, {{ network }}):
         # Early stopping holds out training rows with the project's split strategy.
         estimator.set_params(split_strategy=brief.split.strategy)
         return pipeline.fit(

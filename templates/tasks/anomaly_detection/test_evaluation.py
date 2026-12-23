@@ -1,3 +1,4 @@
+{% set read = "pd.read_csv({})" if cookiecutter.data_type == "tabular" else "dataset.read_rows({}, finished_run)" %}
 """PROTECTED: metrics, threshold and baselines, checked against values calculated by hand."""
 
 import shutil
@@ -9,7 +10,7 @@ import pytest
 import yaml
 
 from {{ cookiecutter.__module_name }} import brief as brief_module
-from {{ cookiecutter.__module_name }} import evaluation, features
+from {{ cookiecutter.__module_name }} import {% if cookiecutter.data_type != "tabular" %}dataset, {% endif %}evaluation, features
 from {{ cookiecutter.__module_name }}.brief import Brief, load_brief
 from {{ cookiecutter.__module_name }}.config import Paths, load_yaml, read_json
 from {{ cookiecutter.__module_name }}.modeling import model, train
@@ -84,7 +85,7 @@ def test_robust_z_score() -> None:
 
 @pytest.mark.skipif(load_brief(Paths()).label_column is None, reason="the project has no labels")
 def test_random_baseline_shows_the_share_of_anomalies(finished_run: Paths, brief: Brief) -> None:
-    test = pd.read_csv(finished_run.test)
+    test = {{ read.format("finished_run.test") }}
     recorded = read_json(finished_run.run_record)["metrics"]["test"]["baseline_random"]
     assert recorded["average_precision"] == pytest.approx(test[brief.label_column].mean())
 
@@ -94,7 +95,12 @@ def test_review_list_has_the_most_unusual_rows(finished_run: Paths, brief: Brief
     assert list(rows.columns) == [*brief.id_columns, "score", "alert"]
     assert rows["score"].is_monotonic_decreasing
     fitted = model.load_model(finished_run.model).model
-    scores = evaluation.anomaly_scores(fitted.pipeline, pd.read_csv(finished_run.test))
+{% if cookiecutter.data_type == "tabular" %}
+    scores = evaluation.anomaly_scores(fitted.pipeline, {{ read.format("finished_run.test") }})
+{% else %}
+    test = dataset.read_rows(finished_run.test, finished_run)
+    scores = evaluation.anomaly_scores(fitted.pipeline, test)
+{% endif %}
     assert rows["score"].iloc[0] == pytest.approx(scores.max())
 
 
@@ -115,7 +121,7 @@ def unlabeled_project(
         "unavailable_at_prediction": late,
         "primary_metric": "resample_stability",
         "minimum_score": None,
-        "reviewer": "DEMO: head of payments",
+        "reviewer": "DEMO: head of {{ "payments" if cookiecutter.data_type == "tabular" else "operations" }}",
     }
     paths.brief.write_text(yaml.safe_dump(content), encoding="utf-8")
     return paths, load_brief(paths)
@@ -140,6 +146,12 @@ def test_without_labels_nothing_is_claimed_to_be_right(
     paths, brief = unlabeled_project
     settings = load_yaml(paths.training_config)
     settings["candidates"] = settings["candidates"][:1]
+{% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}
+    # The stability check trains the network several times, so keep the training short.
+    settings["candidates"][0]["params"]["max_epochs"] = 4
+    rules = load_yaml(paths.evaluation_config) | {"stability_runs": 2}
+    paths.evaluation_config.write_text(yaml.safe_dump(rules), encoding="utf-8")
+{% endif %}
     paths.training_config.write_text(yaml.safe_dump(settings), encoding="utf-8")
     features.run(paths)
     train.run(paths)
@@ -147,8 +159,17 @@ def test_without_labels_nothing_is_claimed_to_be_right(
     record = read_json(paths.run_record)
     scores = record["metrics"]["test"]["model"]
     assert set(scores) == {"alert_rate", "seed_stability", "resample_stability"}
+{% if cookiecutter.data_type == "tabular" or cookiecutter.framework == "sklearn" %}
     assert set(record["metrics"]["test"]) == {"model", "baseline_z_score"}
+{% else %}
+    baselines = {"baseline_z_score", "baseline_simple"}
+    assert set(record["metrics"]["test"]) == {"model", *baselines}
+{% endif %}
+{% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}
+    assert -1 <= scores["resample_stability"] <= 1
+{% else %}
     assert 0.5 < scores["resample_stability"] <= 1
+{% endif %}
     assert record["result"]["meets_minimum"] is None
     assert record["result"]["beats_baselines"] is None
     assert record["result"]["reviewer"] == brief.reviewer

@@ -1,19 +1,26 @@
 """PROTECTED: metrics and thresholds, checked against values calculated by hand."""
 
 import math
+{% if cookiecutter.data_type == "tabular" %}
 from functools import partial
+{% endif %}
 from typing import Any, get_args
 
 import numpy as np
 import pandas as pd
 import pytest
+{% if cookiecutter.data_type == "tabular" %}
 from sklearn.linear_model import LogisticRegression
+{% endif %}
 
 from {{ cookiecutter.__module_name }} import brief as brief_module
-from {{ cookiecutter.__module_name }} import dataset, evaluation, plots
+from {{ cookiecutter.__module_name }} import dataset, evaluation{% if cookiecutter.data_type == "tabular" %}, plots{% endif %}
+
 from {{ cookiecutter.__module_name }}.brief import Brief
+{% if cookiecutter.data_type == "tabular" %}
 from {{ cookiecutter.__module_name }}.config import EvaluationConfig
 from {{ cookiecutter.__module_name }}.modeling import model
+{% endif %}
 
 COSTS = {"false_positive": 1.0, "false_negative": 2.0}
 POSITIVE = np.array([0.1, 0.4, 0.35, 0.8])
@@ -81,6 +88,7 @@ def test_threshold_has_the_lowest_cost(
     assert evaluation.choose_threshold(truth, probabilities, costs) == pytest.approx(expected)
 
 
+{% if cookiecutter.data_type == "tabular" %}
 def three_classes(brief: Brief, rows: int = 150) -> tuple[pd.DataFrame, Brief]:
     rng = np.random.default_rng(0)
     signal = rng.normal(size=rows)
@@ -117,6 +125,7 @@ def test_small_class_is_reported(brief: Brief, evaluation_config: EvaluationConf
         evaluation.split_frame(small, brief, evaluation_config)
 
 
+{% endif %}
 @pytest.mark.parametrize("change", [{"positive_class": "other"}, {"values": 7}])
 def test_target_must_match_the_brief(change: dict[str, Any], brief: Brief) -> None:
     raw = dataset.make_synthetic_data()

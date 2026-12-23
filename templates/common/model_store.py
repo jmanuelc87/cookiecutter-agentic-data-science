@@ -1,4 +1,5 @@
-{% set network = {"forecasting": "WindowForecaster", "anomaly_detection": "AutoencoderDetector"}.get(cookiecutter.task, "TabularEstimator") %}
+{% set network = {"forecasting": "WindowForecaster", "anomaly_detection": "AutoencoderDetector", "clustering": "SampleEmbedder"}.get(cookiecutter.task, "TabularEstimator" if cookiecutter.data_type == "tabular" else "SampleEstimator") %}
+{% set embeds = cookiecutter.task == "clustering" and cookiecutter.framework == "pytorch" %}
 def used_device(pipeline: Pipeline) -> str:
     """Tell where the model was trained.
 
@@ -8,7 +9,7 @@ def used_device(pipeline: Pipeline) -> str:
     Returns:
         Device name.
     """
-    return str(getattr(pipeline.named_steps["model"], "device_", "cpu"))
+    return str(getattr(pipeline.named_steps["{{ "embed" if embeds else "model" }}"], "device_", "cpu"))
 
 
 def save_model(bundle: ModelBundle, folder: Path) -> None:
@@ -24,7 +25,12 @@ def save_model(bundle: ModelBundle, folder: Path) -> None:
     joblib.dump(pipeline, folder / "pipeline.joblib")
 {% else %}
     joblib.dump(pipeline.named_steps["preprocess"], folder / "preprocessor.joblib")
+{% if embeds %}
+    joblib.dump(pipeline.named_steps["model"], folder / "groups.joblib")
+    pipeline.named_steps["embed"].save(folder)
+{% else %}
     pipeline.named_steps["model"].save(folder)
+{% endif %}
 {% endif %}
     write_json(
         folder / "metadata.json",
@@ -57,7 +63,12 @@ def load_model(folder: Path) -> ModelBundle:
     pipeline = Pipeline(
         [
             ("preprocess", joblib.load(folder / "preprocessor.joblib")),
+{% if embeds %}
+            ("embed", SampleEmbedder.load(folder)),
+            ("model", joblib.load(folder / "groups.joblib")),
+{% else %}
             ("model", {{ network }}.load(folder)),
+{% endif %}
         ]
     )
 {% endif %}

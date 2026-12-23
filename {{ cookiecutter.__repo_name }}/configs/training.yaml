@@ -2,10 +2,26 @@
 seed: 42
 
 data:
+{% if cookiecutter.data_type == "tabular" %}
   raw_path: data/raw/demo.csv
   scoring_path: data/raw/demo_scoring.csv
+{% else %}
+  # Manifests with one row for each sample. Files are in the folder files next to the manifest.
+  raw_path: data/raw/manifest.csv
+  scoring_path: data/raw/scoring/manifest.csv
 
+{% include "data/" ~ cookiecutter.data_type ~ "/training.yaml" %}
+{% if cookiecutter.framework == "pytorch" %}
+
+{% include "data/media/training_network.yaml" %}
+{% endif %}
+{% endif %}
+
+{% if cookiecutter.data_type == "tabular" %}
 {% include "tasks/" ~ cookiecutter.task ~ "/candidates.yaml" %}
+{% else %}
+{% include "data/media/candidates.yaml" %}
+{% endif %}
 
 {% if cookiecutter.framework == "pytorch" %}
 # auto uses CUDA, then MPS, then CPU. Set cpu, mps or cuda to force one.

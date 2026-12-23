@@ -2,8 +2,8 @@
 
 <!-- AGENT:EXTEND data-dictionary -->
 
-This describes the synthetic demo dataset. Each row is one fictional {{ {"forecasting": "store and day", "anomaly_detection": "payment"}.get(cookiecutter.task, "customer") }}. The checks for these
-columns are in `SCHEMA` in `dataset.py`. Never add real data rows to this file.
+This describes the synthetic demo dataset. {% if cookiecutter.data_type != "tabular" %}No sample shows, names or records a person. {% else %}Each row is one fictional {{ {"forecasting": "store and day", "anomaly_detection": "payment"}.get(cookiecutter.task, "customer") }}. {% endif %}The checks for these
+columns are in `SCHEMA` in `dataset.py`. Never add real {{ "data rows" if cookiecutter.data_type == "tabular" else "samples" }} to this file.
 
 ## Datasets
 
@@ -13,4 +13,8 @@ columns are in `SCHEMA` in `dataset.py`. Never add real data rows to this file.
 
 ## Columns
 
+{% if cookiecutter.data_type == "tabular" %}
 {% include "tasks/" ~ cookiecutter.task ~ "/data_dictionary.md" %}
+{% else %}
+{% include "data/media/data_dictionary.md" %}
+{% endif %}

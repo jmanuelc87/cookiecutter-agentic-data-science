@@ -4,7 +4,11 @@ The pipeline can always be repeated from the raw data. Files in `data/raw` are n
 
 | Command | Reads | Writes |
 |---|---|---|
+{% if cookiecutter.data_type == "tabular" %}
 | `make data` | raw data | `data/interim/dataset.csv` |
+{% else %}
+| `make data` | manifest{% if cookiecutter.data_type == "text" %} and text files, if any{% else %} and files{% endif %} | `data/interim/dataset.csv` and `reports/data_report.json` |
+{% endif %}
 | `make features` | validated dataset | `data/processed/train.csv` and `test.csv` |
 | `make train` | training rows | `models/model/` and `reports/training.json` |
 | `make evaluate` | model, training and test rows | `reports/`{% if cookiecutter.task == "anomaly_detection" %} and `data/processed/review.csv`{% endif %} |
@@ -23,4 +27,4 @@ new tracking run; `make -B pipeline` repeats everything. The hash of the raw dat
 
 ## Rules
 
-{% include "tasks/" ~ cookiecutter.task ~ "/rules.md" %}
+{% include "tasks/" ~ cookiecutter.task ~ "/rules.md" if cookiecutter.data_type == "tabular" else "data/media/docs/rules.md" %}

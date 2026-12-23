@@ -14,7 +14,10 @@ def ready_content() -> dict[str, Any]:
         "decision_supported": "Which machines are inspected this week.",
 {% include "tasks/" ~ cookiecutter.task ~ "/test_brief_content.py" %}
 {% if cookiecutter.task != "forecasting" %}
-        "id_columns": ["row_id"],
+        "id_columns": ["{{ "row_id" if cookiecutter.data_type == "tabular" else "sample_id" }}"],
+{% if cookiecutter.data_type != "tabular" %}
+{% include "data/media/tests/ready_brief.py" %}
+{% endif %}
 {% endif %}
         "prediction_time": "Every Monday at 06:00.",
         "unavailable_at_prediction": [],
@@ -100,6 +103,9 @@ def test_split_column_must_match_strategy(split: dict[str, Any]) -> None:
     ("changes", "message"),
     [
 {% include "tasks/" ~ cookiecutter.task ~ "/test_brief_invalid.py" %}
+{% if cookiecutter.data_type != "tabular" %}
+{% include "data/media/tests/brief_invalid.py" %}
+{% endif %}
     ],
 )
 def test_contradictions_are_rejected(changes: dict[str, Any], message: str) -> None:

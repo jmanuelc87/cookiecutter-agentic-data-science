@@ -1,0 +1,67 @@
+support-messages/
+├── .dvc/                   # DVC settings (only with DVC)
+│   ├── .gitignore
+│   └── config
+├── .github/
+│   └── workflows/
+│       └── ci.yml          # runs the checks on GitHub
+├── configs/
+│   ├── evaluation.yaml     # protected: split and evaluation settings
+│   └── training.yaml       # data paths, candidate models, seed
+├── data/
+│   ├── external/           # data from third parties
+│   ├── interim/            # validated data
+│   ├── processed/          # training data, test data and predictions
+│   └── raw/                # original data, never changed
+├── docs/                   # documentation site (only with MkDocs)
+│   ├── api.md
+│   ├── data-dictionary.md
+│   ├── getting-started.md
+│   ├── index.md
+│   ├── model-card.md
+│   └── pipeline.md
+├── models/                 # the trained model
+├── notebooks/              # exploration only
+├── references/
+│   └── data-dictionary.md  # what every column means
+├── reports/                # results, figures and model card
+│   ├── figures/
+│   └── model-card.md
+├── support_messages/       # source code
+│   ├── modeling/           # model, training and prediction
+│   │   ├── __init__.py
+│   │   ├── model.py
+│   │   ├── predict.py
+│   │   └── train.py
+│   ├── __init__.py
+│   ├── brief.py
+│   ├── config.py
+│   ├── dataset.py          # loads and checks the data
+│   ├── docs_results.py
+│   ├── evaluation.py       # protected: splits, metrics, baselines
+│   ├── features.py         # features and preprocessing
+│   ├── plots.py
+│   ├── samples.py          # reads and checks samples (not with tabular data)
+│   └── tracking.py         # the only module that uses the tracking tool
+├── tests/                  # tests, all with synthetic data
+│   ├── conftest.py
+│   ├── test_brief.py
+│   ├── test_dataset.py
+│   ├── test_docs_results.py
+│   ├── test_evaluation.py
+│   ├── test_guardrails.py  # protected: leakage and baseline tests
+│   ├── test_pipeline.py
+│   └── test_tracking.py
+├── .dvcignore
+├── .env.example            # names of optional settings; copy it to .env
+├── .gitignore
+├── .template-answers.json  # the options this project was made with
+├── AGENTS.md               # workflow and rules for the agent
+├── CLAUDE.md
+├── CUSTOMIZE.md            # the tasks for the agent
+├── Makefile                # all commands
+├── README.md
+├── dvc.yaml                # the pipeline (only with DVC)
+├── mkdocs.yml              # settings of the site (only with MkDocs)
+├── project_brief.yaml      # facts that a person must give
+└── pyproject.toml

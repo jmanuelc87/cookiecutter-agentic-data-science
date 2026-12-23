@@ -56,9 +56,26 @@ uv installs this version if you do not have it.
 
 --8<-- "generated/options/python_version.md"
 
+## `data_type`
+
+--8<-- "generated/options/data_type.md"
+
+| `data_type` | Each example is | Tasks | `framework` |
+|---|---|---|---|
+| `tabular` | a row of a table, or a period of a time series | all five | `sklearn`; `pytorch` except for clustering |
+| `image` | one image file | all except forecasting | `pytorch` |
+| `text` | one text, in the manifest or in a file | all except forecasting | `sklearn`, `pytorch` |
+| `audio` | one recording: WAV, FLAC, OGG or MP3 | all except forecasting | `pytorch` |
+
+Each project has one data type, and contains nothing of the others. It cannot be changed later.
+[Images, text and audio](data-types/index.md) helps to choose, and says which combinations are fully tested.
+
 ## `task`
 
 --8<-- "generated/options/task.md"
+
+For tabular data (the guides of [images](data-types/images.md), [text](data-types/text.md) and
+[audio](data-types/audio.md) list their own models):
 
 | `task` | Use it to | Models | Compared with |
 |---|---|---|---|
@@ -71,7 +88,7 @@ uv installs this version if you do not have it.
 Each project has one task, and contains nothing of the others. Choose with care: it cannot be changed
 later. [Choose a task](https://github.com/jmanuelc87/cookiecutter-agentic-data-science/blob/main/AGENTS.md#choose-a-task)
 helps with unclear cases. Not supported: several targets or labels
-per row, probabilistic or hierarchical forecasts, anomalies within sequences, and text or images.
+per row, probabilistic or hierarchical forecasts, and anomalies within sequences.
 
 Without labels, anomalies are findings for a person to review, and so are the groups of a clustering
 project. Their results never claim to be proven.
@@ -90,8 +107,9 @@ Metrics for the brief:
 
 --8<-- "generated/options/framework.md"
 
-`pytorch` is not available for `clustering`. With `pytorch`, the project also gets `make setup-gpu` and `make gpu-check`. PyTorch projects still use scikit-learn
-for preprocessing and metrics.
+Images and audio need `pytorch`, and clustering of tabular data needs `sklearn`. With `pytorch`, the project also gets
+`make setup-gpu` and `make gpu-check`, and `make fetch-model` for images, text and audio. PyTorch projects still use
+scikit-learn for metrics and simple baselines.
 
 ## `tracking`
 

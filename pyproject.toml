@@ -1,6 +1,6 @@
 [project]
 name = "cookiecutter-agentic-data-science"
-version = "2.0.0"
+version = "2.1.0"
 description = "Agent-friendly Cookiecutter template for machine learning projects."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -28,5 +28,8 @@ ignore = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q --strict-markers -m 'not full'"
-markers = ["full: installs dependencies and runs every Make command of a generated project"]
+addopts = "-q --strict-markers -m 'not full and not focused'"
+markers = [
+  "full: installs and trains one generated project for each task",
+  "focused: installs a generated project, or part of it, without training a model",
+]

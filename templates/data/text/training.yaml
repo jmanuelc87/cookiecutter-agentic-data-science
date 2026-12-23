@@ -1,0 +1,7 @@
+# How texts are cleaned. Accents, case, numbers and punctuation often carry meaning, so nothing removes
+# them by default. `make data` reports how many texts are longer than maximum_characters and are cut off.
+preprocessing:
+  unicode_form: NFC
+  collapse_whitespace: true
+  lowercase: false
+  maximum_characters: 2000

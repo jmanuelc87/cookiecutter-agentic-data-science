@@ -94,11 +94,23 @@ def check_names(resolved: dict[str, Any]) -> None:
     raise AnswersError(f"project_name: the derived package name '{name}' {reason}")
 
 
-def check_framework(resolved: dict[str, Any]) -> None:
-    """Check that the framework has the task; the pre-generation hook applies the same rule."""
-    if resolved["task"] == "clustering" and resolved["framework"] != "sklearn":
+def check_combination(resolved: dict[str, Any]) -> None:
+    """Check that data type, task and framework fit; the pre-generation hook has the same rules."""
+    data_type, task = resolved["data_type"], resolved["task"]
+    framework = resolved["framework"]
+    if data_type != "tabular" and task == "forecasting":
         raise AnswersError(
-            f"framework: {resolved['framework']} is not available for clustering. Use sklearn"
+            f"task: forecasting is not available for {data_type} data. The closest choices are "
+            "regression with a time split, or data_type tabular for numbers measured over time"
+        )
+    if data_type in ("image", "audio") and framework != "pytorch":
+        raise AnswersError(
+            f"framework: {framework} is not available for {data_type} data. Use pytorch, or "
+            "data_type tabular for features that are already calculated"
+        )
+    if (data_type, task) == ("tabular", "clustering") and framework != "sklearn":
+        raise AnswersError(
+            f"framework: {framework} is not available for clustering of tabular data. Use sklearn"
         )
 
 
@@ -171,7 +183,7 @@ def main() -> int:
             raise AnswersError("\n".join(problems))
         resolved = complete_answers(answers)
         check_names(resolved)
-        check_framework(resolved)
+        check_combination(resolved)
         check_copyright(resolved)
         project = output_dir / resolved["__repo_name"]
         if project.exists():
