@@ -1,4 +1,7 @@
-"""Fast checks of all 25 combinations of data type, task and framework. Nothing is installed."""
+"""Fast checks of all 34 combinations: 25 of data type, task and framework, and 9 r2r pairs.
+
+Nothing is installed.
+"""
 
 import ast
 import json
@@ -10,7 +13,14 @@ from typing import Any
 
 import pytest
 import yaml
-from helpers import COMBINATIONS, LICENSES, combination_id, generate_project
+from helpers import (
+    COMBINATIONS,
+    LICENSES,
+    PRETRAINED_PAIRS,
+    R2R_COMBINATIONS,
+    combination_id,
+    generate_project,
+)
 
 MODULE = "test_project"
 COMMON_FILES = {
@@ -80,9 +90,12 @@ OPTION_FILES = {
 MEDIA = ("image", "text", "audio")
 # These files need two choices.
 MEDIA_FILES = {f"{MODULE}/samples.py"}
-MEDIA_NETWORK_FILES = {
-    *(f"{MODULE}/modeling/{name}.py" for name in ("encoder", "pretrained")),
-    *(f"tests/test_{name}.py" for name in ("encoder", "pretrained")),
+PRETRAINED_FILES = {f"{MODULE}/modeling/pretrained.py", "tests/test_pretrained.py"}
+MEDIA_NETWORK_FILES = {f"{MODULE}/modeling/encoder.py", "tests/test_encoder.py"}
+R2R_FILES = {
+    *(f"{MODULE}/{name}.py" for name in ("files", "resources", "review", "synthetic")),
+    *(f"{MODULE}/modeling/{name}.py" for name in ("encoder", "decoder")),
+    "tests/test_review.py",
 }
 # Words that may only appear if the option was chosen.
 OPTION_WORDS: dict[str | tuple[str, ...], str] = {
@@ -95,17 +108,23 @@ OPTION_WORDS: dict[str | tuple[str, ...], str] = {
     "anomaly_detection": r"anomal|isolation|z_score|z-score|alert|unusual|review_list",
     "clustering": r"cluster|silhouette|k_means|k-means|kmeans|davies|group_size|group_profile|centers",
     # Several tasks share these words.
-    ("anomaly_detection", "clustering"): r"autoencoder",
+    ("anomaly_detection", "clustering"): r"autoencoder(?!kl)",
     ("regression", "forecasting"): r"regressor|rmse",
     ("classification", "anomaly_detection"): r"average_precision|threshold",
     ("classification", "regression"): r"TabularEstimator|baseline_dummy|tenure",
     "tabular": r"\btabular|fictional customer|demo_customer|\bpayments?\b",
-    "image": r"torchvision|pillow|\bPIL\b|pixel|\bexif|\bcamera",
+    "image": r"torchvision|pillow|\bPIL\b|pixel(?!shuffle)|\bexif|\bcamera",
     "text": r"tf-?idf|vocabular|tokeniz|\bopinion|unicode_form",
     "audio": r"soundfile|torchaudio|spectrogram|\bmel_|\bmono\b|waveform|microphone|\bhertz",
-    MEDIA: r"manifest|sample_id|samples\.py|validation_split|baseline_simple|languages|recording_cond",
+    "r2r": r"\br2r\b|\b[TIA]2[TIA]\b|\bchrf\b|griffin|flow matching|generated_training|make review",
+    (
+        *MEDIA,
+        "r2r",
+    ): r"manifest|sample_id|samples\.py|validation_split|baseline_simple|languages|recording_cond",
     # Only networks on images, text and audio can start from a pretrained model.
-    "media network": r"fetch.model|transformers|safetensors|hugging|(?<!ipynb_)checkpoint|AGENT:EXTEND augmentation",
+    "pretrained": r"fetch.model|transformers|hugging|\bpeft\b|diffusers",
+    ("pretrained", "r2r"): r"safetensors|(?<!ipynb_)checkpoint",
+    "media network": r"AGENT:EXTEND augmentation",
     "pytorch": r"torch|cuda|\bmps\b|lightning\.ai|\bgpu-|neural|network\.py",
     "mlflow": r"mlflow",
     "wandb": r"wandb|w&b|weights & biases",
@@ -118,15 +137,19 @@ BASE_COMMANDS = {
 }
 
 
-@pytest.fixture(scope="module", params=COMBINATIONS, ids=combination_id)
+@pytest.fixture(scope="module", params=[*COMBINATIONS, *R2R_COMBINATIONS], ids=combination_id)
 def generated(
     request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory
 ) -> tuple[Path, set[str]]:
     """A generated project and its chosen options."""
     project = generate_project(tmp_path_factory.mktemp("generated"), **request.param)
     chosen = set(request.param.values()) - {"none"}
-    if chosen & {*MEDIA} and "pytorch" in chosen:
-        chosen.add("media network")
+    if "r2r" in chosen:
+        pair = (request.param["input_resource"], request.param["output_resource"])
+        chosen |= {"pretrained"} if pair in PRETRAINED_PAIRS else set()
+        chosen |= {"chat template"} if pair == ("image", "text") else set()
+    elif chosen & {*MEDIA} and "pytorch" in chosen:
+        chosen |= {"media network", "pretrained"}
     return project, chosen
 
 
@@ -137,10 +160,14 @@ def files(project: Path) -> list[Path]:
 def test_files(generated: tuple[Path, set[str]]) -> None:
     project, chosen = generated
     expected = COMMON_FILES.union(*(OPTION_FILES.get(option, set()) for option in chosen))
-    if chosen & {*MEDIA}:
+    if "r2r" in chosen:
+        expected |= R2R_FILES | {f"{MODULE}/{name}.py" for name in chosen & {*MEDIA}}
+    elif chosen & {*MEDIA}:
         expected |= MEDIA_FILES
     if "media network" in chosen:
         expected |= MEDIA_NETWORK_FILES
+    if "pretrained" in chosen:
+        expected |= PRETRAINED_FILES
     assert {path.relative_to(project).as_posix() for path in files(project)} == expected
     assert not [path for path in project.rglob("*") if path.is_dir() and not any(path.iterdir())]
 
@@ -162,9 +189,11 @@ def test_nothing_remains_from_other_options(generated: tuple[Path, set[str]]) ->
 
 
 def test_no_template_syntax_remains(generated: tuple[Path, set[str]]) -> None:
-    project, _ = generated
+    project, chosen = generated
     pattern = re.compile(r"(?<!\$)\{\{|\{%|\{#|cookiecutter\.\w")
-    assert not [path for path in files(project) if pattern.search(path.read_text("utf-8"))]
+    found = {path.name for path in files(project) if pattern.search(path.read_text("utf-8"))}
+    # The tiny image-and-text model in this test needs a chat template, which is also Jinja.
+    assert found == ({"test_pretrained.py"} if "chat template" in chosen else set())
     assert "${{ github.ref }}" in (project / ".github/workflows/ci.yml").read_text("utf-8")
 
 
@@ -209,7 +238,16 @@ def test_dependencies_match_the_options(generated: tuple[Path, set[str]]) -> Non
     for group in {"cpu", "gpu"} & set(groups):
         assert {text.split("==")[0] for text in groups[group]} == torch
     assert ("pillow" in names, "soundfile" in names) == ("image" in chosen, "audio" in chosen)
-    assert ("transformers" in names) == ("media network" in chosen)
+    assert ("transformers" in names) == ("pretrained" in chosen)
+    r2r = chosen & {"r2r"}
+    assert ("peft" in names) == bool(r2r and "pretrained" in chosen)
+    assert ("sacrebleu" in names) == bool(
+        r2r and "chrf" in (project / "project_brief.yaml").read_text()
+    )
+    drawing = (project / f"{MODULE}/modeling/pretrained.py").exists() and "diffusers" in (
+        project / f"{MODULE}/modeling/pretrained.py"
+    ).read_text(encoding="utf-8")
+    assert ("diffusers" in names, "accelerate" in names) == (drawing, drawing)
 
 
 def test_make_commands(generated: tuple[Path, set[str]]) -> None:
@@ -219,8 +257,10 @@ def test_make_commands(generated: tuple[Path, set[str]]) -> None:
         expected |= {"docs", "docs-serve"}
     if "pytorch" in chosen:
         expected |= {"setup-gpu", "gpu-check"}
-    if "media network" in chosen:
+    if "pretrained" in chosen:
         expected.add("fetch-model")
+    if "r2r" in chosen:
+        expected.add("review")
     output = subprocess.run(["make"], cwd=project, capture_output=True, text=True, check=True)
     assert {line.split()[0] for line in output.stdout.splitlines()} == expected
     makefile = (project / "Makefile").read_text(encoding="utf-8")

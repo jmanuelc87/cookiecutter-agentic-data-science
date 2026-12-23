@@ -1,3 +1,6 @@
+{% if cookiecutter.task == "r2r" %}
+{% include "tasks/r2r/docs/data_dictionary.md" %}
+{% else %}
 # Data dictionary
 
 <!-- AGENT:EXTEND data-dictionary -->
@@ -17,4 +20,5 @@ columns are in `SCHEMA` in `dataset.py`. Never add real {{ "data rows" if cookie
 {% include "tasks/" ~ cookiecutter.task ~ "/data_dictionary.md" %}
 {% else %}
 {% include "data/media/data_dictionary.md" %}
+{% endif %}
 {% endif %}

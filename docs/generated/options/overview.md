@@ -5,8 +5,10 @@
 | [`author_name`](#author_name) | text | `Your Name` | Free text on one line. At most 100 characters. |
 | [`github_owner`](#github_owner) | text | empty | Empty, @user or @org/team. |
 | [`python_version`](#python_version) | `3.12`, `3.13`, `3.14` | `3.12` | Exactly one of the values |
-| [`data_type`](#data_type) | `tabular`, `image`, `text`, `audio` | `tabular` | Exactly one of the values |
-| [`task`](#task) | `classification`, `regression`, `forecasting`, `anomaly_detection`, `clustering` | `classification` | Exactly one of the values |
+| [`data_type`](#data_type) | `tabular`, `image`, `text`, `audio`, `none` | `tabular` | Exactly one of the values |
+| [`task`](#task) | `classification`, `regression`, `forecasting`, `anomaly_detection`, `clustering`, `r2r` | `classification` | Exactly one of the values |
+| [`input_resource`](#input_resource) | `none`, `text`, `image`, `audio` | `none` | Exactly one of the values |
+| [`output_resource`](#output_resource) | `none`, `text`, `image`, `audio` | `none` | Exactly one of the values |
 | [`framework`](#framework) | `sklearn`, `pytorch` | `sklearn` | Exactly one of the values |
 | [`tracking`](#tracking) | `mlflow`, `wandb` | `mlflow` | Exactly one of the values |
 | [`data_versioning`](#data_versioning) | `dvc`, `none` | `dvc` | Exactly one of the values |

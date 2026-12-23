@@ -28,6 +28,9 @@ nav:
       - Images: data-types/images.md
       - Text: data-types/text.md
       - Audio: data-types/audio.md
+  - Resource to resource:
+      - r2r/index.md
+      - Text to image: r2r/text-to-image.md
   - All options: all-options.md
   - Contributing: contributing.md
   - Related projects: related.md

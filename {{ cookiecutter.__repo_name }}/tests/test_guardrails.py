@@ -1,3 +1,6 @@
+{% if cookiecutter.task == "r2r" %}
+{% include "tasks/r2r/tests/test_guardrails.py" %}
+{% else %}
 {% set task = cookiecutter.task %}
 """PROTECTED: leakage, test set and baseline rules. Never weaken or skip these tests."""
 
@@ -69,3 +72,4 @@ def test_every_run_reports_baselines_and_is_complete(finished_run: Paths, brief:
 
 
 {% include "tasks/" ~ task ~ "/test_guardrails.py" %}
+{% endif %}

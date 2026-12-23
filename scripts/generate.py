@@ -74,8 +74,14 @@ def describe(field: dict[str, Any]) -> str:
     return f"Valid values: {field['description']}{limit}"
 
 
+def set_unused(answers: dict[str, Any]) -> dict[str, Any]:
+    """Set the options that do not apply to the chosen task, if they were left out."""
+    return {"data_type": "none"} | answers if answers.get("task") == "r2r" else answers
+
+
 def complete_answers(answers: dict[str, Any]) -> dict[str, Any]:
     """Add defaults and computed names exactly as Cookiecutter does."""
+    answers = set_unused(answers)
     context = generate_context(TEMPLATE / "cookiecutter.json", extra_context=answers)
     return dict(prompt_for_config(context, no_input=True))
 
@@ -95,9 +101,32 @@ def check_names(resolved: dict[str, Any]) -> None:
 
 
 def check_combination(resolved: dict[str, Any]) -> None:
-    """Check that data type, task and framework fit; the pre-generation hook has the same rules."""
+    """Check that the options fit together; the pre-generation hook has the same rules."""
     data_type, task = resolved["data_type"], resolved["task"]
     framework = resolved["framework"]
+    resources = {name: resolved[name] for name in ("input_resource", "output_resource")}
+    if task == "r2r":
+        if missing := [name for name, value in resources.items() if value == "none"]:
+            raise AnswersError(
+                f"{', '.join(missing)}: required for r2r. Valid values: text, image, audio"
+            )
+        if data_type != "none":
+            raise AnswersError(
+                f"data_type: {data_type} does not apply to r2r, where input_resource and "
+                "output_resource describe the data. Leave data_type out, or use none"
+            )
+        if framework != "pytorch":
+            raise AnswersError(f"framework: {framework} is not available for r2r. Use pytorch")
+        return
+    if extra := [name for name, value in resources.items() if value != "none"]:
+        raise AnswersError(
+            f"{', '.join(extra)}: only for the task r2r. Leave it out for {task}, or use none"
+        )
+    if data_type == "none":
+        raise AnswersError(
+            f"data_type: none is only for the task r2r. For {task}, use tabular, image, text or "
+            "audio"
+        )
     if data_type != "tabular" and task == "forecasting":
         raise AnswersError(
             f"task: forecasting is not available for {data_type} data. The closest choices are "
@@ -153,7 +182,7 @@ def generate(answers: dict[str, Any], resolved: dict[str, Any], output_dir: Path
                 str(TEMPLATE),
                 no_input=True,
                 # The year is resolved once, so the project and its record always agree.
-                extra_context=answers | {"copyright_year": resolved["copyright_year"]},
+                extra_context=set_unused(answers) | {"copyright_year": resolved["copyright_year"]},
                 output_dir=str(output_dir),
                 default_config={"replay_dir": folder},  # type: ignore[arg-type]
             )

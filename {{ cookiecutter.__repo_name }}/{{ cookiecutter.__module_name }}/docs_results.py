@@ -40,6 +40,27 @@ def _acceptance(result: dict[str, Any]) -> list[str]:
 
 
 {% endif %}
+{% if cookiecutter.task == "r2r" %}
+def _checks(run: dict[str, Any]) -> list[str]:
+    """Describe what decides about a generative model besides its score."""
+    result, wrong = run["result"], run["checks"]["wrong_input"]
+    copies = f"{result['copied_outputs']} of {run['evaluated_inputs']}"
+    met = {True: "met", False: "not met", None: "a person must decide"}[result["meets_minimum"]]
+    return [
+        f"- **Pair:** {run['pair']}",
+        f"- **Required:** {result['minimum_score']} ({met})",
+        f"- **Better than every baseline:** {'yes' if result['beats_baselines'] else 'no'}",
+        f"- **Uses its input:** {'yes' if result['uses_input'] else '**no**'} "
+        f"({wrong['metric']} {_number(wrong['score_with_right_inputs'])}, with wrong inputs "
+        f"{_number(wrong['score_with_wrong_inputs'])})",
+        f"- **Almost identical to training outputs:** {copies}",
+{% if cookiecutter.output_resource != "text" %}
+        "- **Human review:** see `reports/review` on the computer of the reviewer",
+{% endif %}
+    ]
+
+
+{% endif %}
 def render_results(run: dict[str, Any], figures: list[str]) -> str:
     """Write the results page as Markdown.
 
@@ -62,6 +83,8 @@ def render_results(run: dict[str, Any], figures: list[str]) -> str:
         f"({'higher' if run['higher_is_better'] else 'lower'} is better)",
 {% if cookiecutter.task in ["anomaly_detection", "clustering"] %}
         *_acceptance(result),
+{% elif cookiecutter.task == "r2r" %}
+        *_checks(run),
 {% else %}
         f"- **Required:** {result['minimum_score']} "
         f"({'met' if result['meets_minimum'] else 'not met'})",

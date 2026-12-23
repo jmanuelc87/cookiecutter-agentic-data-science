@@ -1,3 +1,6 @@
+{% if cookiecutter.task == "r2r" %}
+{% include "tasks/r2r/tests/test_brief.py" %}
+{% else %}
 from typing import Any
 
 import pytest
@@ -111,3 +114,4 @@ def test_split_column_must_match_strategy(split: dict[str, Any]) -> None:
 def test_contradictions_are_rejected(changes: dict[str, Any], message: str) -> None:
     with pytest.raises(ValidationError, match=message):
         Brief.model_validate(ready_content() | changes)
+{% endif %}

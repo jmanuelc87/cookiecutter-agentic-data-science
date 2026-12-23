@@ -1,3 +1,6 @@
+{% if cookiecutter.task == "r2r" %}
+{% include "tasks/r2r/tests/test_pipeline.py" %}
+{% else %}
 import subprocess
 from pathlib import Path
 
@@ -74,3 +77,4 @@ def test_promotion_requires_a_current_evaluation(
     write_json(stale.training_record, record | {"tracking": {"run_id": "newer"}})
     with pytest.raises(tracking.TrackingError, match="make evaluate"):
         tracking.check_promotion(stale, brief)
+{% endif %}

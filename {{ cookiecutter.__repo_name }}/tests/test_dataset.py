@@ -1,3 +1,6 @@
+{% if cookiecutter.task == "r2r" %}
+{% include "tasks/r2r/tests/test_dataset.py" %}
+{% else %}
 {% if cookiecutter.task == "forecasting" %}
 import numpy as np
 {% endif %}
@@ -82,4 +85,5 @@ def test_features_do_not_depend_on_other_rows{% if cookiecutter.task == "anomaly
 
 
 {% include "data/" ~ cookiecutter.data_type ~ "/test_samples.py" %}
+{% endif %}
 {% endif %}

@@ -1,0 +1,22 @@
+{% set output = cookiecutter.output_resource %}
+split_seed: 2024
+# Shares of the pairs. Pairs with the same input, output or group stay together.
+test_size: 0.1
+validation_size: 0.1
+
+# Number of test inputs for which `make evaluate` generates outputs, and the random seed.
+samples: 96
+seed: 0
+# An output counts as a copy if it is at most this far from an output in the training data.
+{% if output == "text" %}
+# 0 means the same parts of words, 1 means nothing in common.
+copying_limit: 0.01
+{% elif output == "image" %}
+# Average difference of colors, where 1 is black against white.
+copying_limit: 0.01
+{% else %}
+# Average difference of the log-mel spectrograms in decibels.
+copying_limit: 0.5
+{% endif %}
+# Number of inputs in the human review. Each has three outputs: model, baseline and real.
+review_samples: 12

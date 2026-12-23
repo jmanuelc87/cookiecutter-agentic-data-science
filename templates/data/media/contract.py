@@ -1,32 +1,5 @@
 {% set files = cookiecutter.data_type != "text" %}
-class SampleError(ValueError):
-    """A sample cannot be used. The message never contains its content."""
-
-    def __init__(self, kind: str) -> None:
-        """Remember the reason.
-
-        Args:
-            kind: One word for the report, such as `empty`.
-        """
-        super().__init__(f"the sample is {kind.replace('_', ' ')}")
-        self.kind = kind
-
-
-@dataclass(frozen=True)
-class Inspection:
-    """What `make data` learns about one sample.
-
-    Attributes:
-        sha256: Hash of the content, equal only for identical samples.
-        fingerprint: Compared by `find_similar`. Empty if there is nothing to compare.
-        description: Values of `NUMBERS`, used to analyze errors.
-        warnings: Things that a person should look at.
-    """
-
-    sha256: str
-    fingerprint: str
-    description: dict[str, float]
-    warnings: list[str]
+{% include "data/media/inspection.py" %}
 
 
 @dataclass(frozen=True)
@@ -57,45 +30,9 @@ class Traits:
 DIFFERENT_SHARE = {{ "0.06" if cookiecutter.data_type == "image" else "0.25" }}
 
 
-def find_similar(fingerprints: pd.Series, others: pd.Series) -> np.ndarray:
-    """Find samples that are almost the same as one of the others.
-
-    Args:
-        fingerprints: Fingerprints of some samples.
-        others: Fingerprints that they are compared with.
-
-    Returns:
-        For each of the first samples, how many of the others are similar.
-    """
-    length = int(max(fingerprints.str.len().max(), others.str.len().max()))
-
-    def bits(values: pd.Series) -> np.ndarray:
-        rows = [list(bytes.fromhex(value.ljust(length, "0"))) for value in values.fillna("")]
-        table = np.array(rows, dtype=np.uint8).reshape(len(rows), length // 2)
-        return np.unpackbits(table, axis=1).astype(np.int32)
-
-    first, second = bits(fingerprints), bits(others)
-    usable, limit = second.any(axis=1), DIFFERENT_SHARE * first.shape[1]
-    counts = np.zeros(len(first), dtype=int)
-    for start in range(0, len(first), 1000):
-        rows = first[start : start + 1000]
-        equal_ones = rows @ second.T
-        different = rows.sum(axis=1)[:, None] + second.sum(axis=1)[None, :] - 2 * equal_ones
-        counts[start : start + 1000] = ((different <= limit) & usable).sum(axis=1)
-    return np.where(first.any(axis=1), counts, 0)
+{% include "data/media/near_duplicates.py" %}
 {% else %}
-def find_similar(fingerprints: pd.Series, others: pd.Series) -> np.ndarray:
-    """Find samples that are almost the same as one of the others.
-
-    Args:
-        fingerprints: Fingerprints of some samples.
-        others: Fingerprints that they are compared with.
-
-    Returns:
-        For each of the first samples, how many of the others are similar.
-    """
-    counts = others[others.fillna("") != ""].value_counts()
-    return np.asarray(fingerprints.map(counts).fillna(0), dtype=int)
+{% include "data/media/near_duplicates_text.py" %}
 {% endif %}
 
 
@@ -152,47 +89,5 @@ class SelectContent(TransformerMixin, BaseEstimator):
 {% if files %}
 
 
-def read_content(value: str) -> bytes:
-    """Read a file.
-
-    Args:
-        value: Full path.
-
-    Returns:
-        Its content.
-    """
-    path = Path(value)
-    if not path.is_file():
-        raise SampleError("missing")
-    content = path.read_bytes()
-    if not content:
-        raise SampleError("empty")
-    return content
-
-
-def cached(
-    content: bytes, settings: dict[str, Any], compute: Callable[[], np.ndarray]
-) -> np.ndarray:
-    """Reuse an earlier result for the same content and the same settings.
-
-    Args:
-        content: Content of the file.
-        settings: Everything else that the result depends on.
-        compute: Calculates the result if it is not in the cache.
-
-    Returns:
-        The stored or new result.
-    """
-    text = json.dumps({"version": CACHE_VERSION, **settings}, sort_keys=True)
-    folder = config.CACHE_FOLDER / hashlib.sha256(text.encode()).hexdigest()[:16]
-    file = folder / f"{hashlib.sha256(content).hexdigest()}.npy"
-    if file.exists():
-        return np.asarray(np.load(file, allow_pickle=False))
-    result = compute()
-    folder.mkdir(parents=True, exist_ok=True)
-    # Renaming is atomic, so other processes never see half a file.
-    with tempfile.NamedTemporaryFile(dir=folder, suffix=".tmp", delete=False) as stream:
-        np.save(stream, result, allow_pickle=False)
-    Path(stream.name).replace(file)
-    return result
+{% include "data/media/file_cache.py" %}
 {% endif %}

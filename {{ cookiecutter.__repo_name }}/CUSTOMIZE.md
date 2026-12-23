@@ -1,3 +1,6 @@
+{% if cookiecutter.task == "r2r" %}
+{% include "tasks/r2r/docs/customize.md" %}
+{% else %}
 # Customize this project
 
 Complete the tasks in this order. Each one is marked in the files with `AGENT:EXTEND <id>`. Search
@@ -157,4 +160,5 @@ Start with `project_brief.yaml`. The tests use its columns, so the brief, `SCHEM
 - **Constraints:** propose names from `reports/group_profiles.md`, then ask the user to approve them. Never
   write a name without approval. Name the model version, because numbers change after training.
 - **Done when:** the user has approved every name.
+{% endif %}
 {% endif %}

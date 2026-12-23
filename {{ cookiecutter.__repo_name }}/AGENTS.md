@@ -1,3 +1,6 @@
+{% if cookiecutter.task == "r2r" %}
+{% include "tasks/r2r/docs/agents.md" %}
+{% else %}
 # {{ cookiecutter.project_name }}: instructions for agents
 
 {{ cookiecutter.description }}
@@ -132,4 +135,5 @@ Ask for explicit user approval before you:
 {% endif %}
 {% if cookiecutter.docs == "mkdocs" %}
 - publish the documentation
+{% endif %}
 {% endif %}

@@ -1,3 +1,3 @@
 $ uv run scripts/generate.py --answers ../answers.json --dry-run
-error: framwork: unknown option. Did you mean framework? Valid options: project_name, description, author_name, github_owner, python_version, data_type, task, framework, tracking, data_versioning, docs, license, copyright_holder, copyright_year
-task: invalid value 'ranking'. Valid values: classification, regression, forecasting, anomaly_detection, clustering
+error: framwork: unknown option. Did you mean framework? Valid options: project_name, description, author_name, github_owner, python_version, data_type, task, input_resource, output_resource, framework, tracking, data_versioning, docs, license, copyright_holder, copyright_year
+task: invalid value 'ranking'. Valid values: classification, regression, forecasting, anomaly_detection, clustering, r2r

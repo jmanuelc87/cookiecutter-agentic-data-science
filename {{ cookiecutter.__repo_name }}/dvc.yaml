@@ -2,6 +2,9 @@
 vars:
   - configs/training.yaml
 
+{% if cookiecutter.task == "r2r" %}
+{% include "tasks/r2r/dvc.yaml" %}
+{% else %}
 stages:
   # Writes the synthetic dataset. Delete this stage when you use real data.
   demo_data:
@@ -197,3 +200,4 @@ stages:
           - data
     outs:
       - data/processed/predictions.csv
+{% endif %}

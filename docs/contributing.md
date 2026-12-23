@@ -28,31 +28,39 @@ uv sync
 ## Run the tests
 
 ```bash
-uv run pytest -n auto
+uv run scripts/run_tests.py --suite fast
 uv run ruff check .
 uv run ruff format --check .
 ```
 
-These fast tests generate a project for each of the 25 valid combinations of data type, task and framework, but do not
-install them. One test needs the internet, to look up PyTorch versions.
+These fast tests generate a project for each of the 25 valid combinations of data type, task and framework, and for each of
+the nine `r2r` pairs, but do not install them. One test needs the internet, to look up PyTorch versions.
 
 The focused tests install a project to check one feature, without training a model:
 
 ```bash
-uv run pytest -m focused -n 2
+uv run scripts/run_tests.py --suite focused
 ```
 
-The five full tests, one for each task, install a project, train its default model and run every command. They download
-several gigabytes the first time:
+The eight full tests, one for each task and three for `r2r`, install a project, train its default model and run every command.
+They download several gigabytes the first time. Run them one at a time, because they compete for the processor. `--project` is
+part of the name of a project, as in `.github/workflows/ci.yml`:
 
 ```bash
-uv run pytest -m full -n 2
+uv run scripts/run_tests.py --suite full --project r2r-pytorch-text-image
 ```
+
+This runs a single test: `uv run scripts/run_tests.py --test tests/test_template.py::test_versions_match`.
+
+The script saves the complete output and `result.json` in `.test-logs/<run_id>/`. The result has the failed tests with their
+first error, the scores with their targets, and the tested commit. Coding agents run tests through the subagent in
+`.claude/agents/test-runner.md`, which returns only a summary.
 
 No other combination is trained by the tests. This runs the same full test for any of them:
 
 ```bash
 uv run scripts/full_test.py --data-type text --task classification --framework pytorch
+uv run scripts/full_test.py --task r2r --framework pytorch --input-resource text --output-resource audio
 ```
 
 GitHub runs the fast and focused tests for every change, and the full tests on `main` and on demand. Do not weaken or skip a test
@@ -64,7 +72,7 @@ to make it pass.
 2. Add the same values and default to `answers.schema.json`, and to `examples/answers.json`.
 3. Use the option in the project files with `{% if %}` blocks. A tag alone on a line leaves no
    blank line. List files that only this option needs in `hooks/post_gen_project.py`.
-4. In `tests/helpers.py`, add it to `rotated` and to the five projects in `FULL`. In
+4. In `tests/helpers.py`, add it to `rotated` and to the projects in `FULL` and `R2R_FULL`. In
    `tests/test_generated.py`, add its files, and the words that must not appear without it.
 5. Describe it in `AGENTS.md`, in `docs/all-options.md`, and in the project's `AGENTS.md`, `README.md` and docs.
 6. Increase `_template_version` in `cookiecutter.json` and `version` in `pyproject.toml`.
@@ -77,9 +85,10 @@ To add a value to an existing option, follow the same steps.
 `train.py`, `predict.py`, `tracking.py`, the Make commands and the pipeline steps are the same for every
 task; a test compares them. The differences are in `templates/tasks/<task>/`, and code that several tasks
 share is in `templates/common/`. The project files include these fragments, so generated code reads as if
-it was written for one task.
+it was written for one task. `r2r` has its own versions of these files, because its models use `fit` and `generate`; see
+"Change the r2r task".
 
-1. Add the value as in "Add an option". The five tasks are the examples to copy from.
+1. Add the value as in "Add an option". The other tasks are the examples to copy from.
 2. Create `templates/tasks/<task>/` with the files below. Every module offers the same functions:
 
    | File | Content |
@@ -118,6 +127,23 @@ task. Its code is in `templates/data/<type>/`; `templates/data/media/` has what 
 3. Add its layers to `templates/data/media/encoder.py`: `augment`, `Inputs` (batches), `SampleEncoder` and `SampleDecoder`.
 4. The synthetic samples need a category, a number, unusual samples and groups, so that they work for every task.
 5. Give estimators rows of the manifest, never loaded files. Splits then work as for tables.
+
+### Change the r2r task
+
+Everything is in `templates/tasks/r2r/`. There is one encoder for each input and one decoder for each output. Encoders don't
+know the output, and decoders don't know the input. The pair only decides the metrics, the demo and the pretrained model.
+
+| File | Content |
+|---|---|
+| `text.py`, `image.py`, `audio.py` | the same functions for each resource: check, load, turn into numbers and back, compare, write |
+| `synthetic.py` | the 12 concepts in every resource, and the reader that recognizes them |
+| `encoder.py`, `decoder.py`, `network.py` | the network that is trained from scratch |
+| `pretrained.py` | the four pairs with a pretrained model |
+| `model.py` | `fit` with checkpoints, `generate`, `save` and `load` |
+| `evaluation.py`, `review.py` | splits, metrics, baselines, the wrong-input and copying checks, the human review |
+
+The full tests need a reader score of at least 70% for I2A and A2T and 50% for T2I, and less than 25% with wrong inputs.
+If a change misses a target, improve the model. Do not lower the target.
 
 ### Add a license
 

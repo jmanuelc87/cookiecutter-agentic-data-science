@@ -2,6 +2,9 @@
 seed: 42
 
 data:
+{% if cookiecutter.task == "r2r" %}
+{% include "tasks/r2r/training.yaml" %}
+{% else %}
 {% if cookiecutter.data_type == "tabular" %}
   raw_path: data/raw/demo.csv
   scoring_path: data/raw/demo_scoring.csv
@@ -21,6 +24,7 @@ data:
 {% include "tasks/" ~ cookiecutter.task ~ "/candidates.yaml" %}
 {% else %}
 {% include "data/media/candidates.yaml" %}
+{% endif %}
 {% endif %}
 
 {% if cookiecutter.framework == "pytorch" %}

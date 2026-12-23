@@ -1,8 +1,10 @@
 """Typed settings, project paths and environment loading."""
 
+{% set r2r = cookiecutter.task == "r2r" %}
+{% set pretrained = cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" and (not r2r or cookiecutter.__r2r_pair in ["T2T", "I2T", "A2T", "T2I"]) %}
 import json
 import logging
-{% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}
+{% if pretrained %}
 import re
 {% endif %}
 from dataclasses import dataclass
@@ -27,18 +29,24 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 # Real environment variables win over values in .env.
 load_dotenv(PROJECT_ROOT / ".env", override=False)
-{% if cookiecutter.data_type in ["image", "audio"] %}
+{% if cookiecutter.data_type in ["image", "audio"] or (r2r and cookiecutter.__r2r_pair != "T2T") %}
 
 # Preprocessed files. Their names depend on the content and the settings, so they are never outdated.
 CACHE_FOLDER = PROJECT_ROOT / "data" / "interim" / "cache"
 {% endif %}
 {% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}
-{% if cookiecutter.data_type == "text" %}
+{% if cookiecutter.data_type == "text" or cookiecutter.__r2r_pair == "T2T" %}
 
 {% endif %}
+{% if pretrained %}
 # State of unfinished training runs, and models downloaded by `make fetch-model`.
+{% else %}
+# State of unfinished training runs.
+{% endif %}
 CHECKPOINT_FOLDER = PROJECT_ROOT / "models" / "checkpoints"
+{% if pretrained %}
 PRETRAINED_FOLDER = PROJECT_ROOT / "models" / "pretrained"
+{% endif %}
 {% endif %}
 
 
@@ -63,6 +71,9 @@ class DataConfig(StrictModel):
         return value
 
 
+{% if r2r %}
+{% include "tasks/r2r/config.py" %}
+{% else %}
 class CandidateConfig(StrictModel):
     """One model that takes part in cross-validated model selection."""
 
@@ -125,6 +136,7 @@ class EvaluationConfig(StrictModel):
     silhouette_rows: int = Field(ge=100)
     minimum_silhouette_gain: float = Field(gt=0)
 {% endif %}
+{% endif %}
 
 
 @dataclass(frozen=True)
@@ -155,18 +167,42 @@ class Paths:
 
     @property
     def train(self) -> Path:
-        """Training rows with features."""
+        """Training {{ "pairs" if r2r else "rows with features" }}."""
         return self.root / "data" / "processed" / "train.csv"
+{% if r2r %}
+
+    @property
+    def validation(self) -> Path:
+        """Pairs that choose the best checkpoint."""
+        return self.root / "data" / "processed" / "validation.csv"
+{% endif %}
 
     @property
     def test(self) -> Path:
-        """Test rows with features. Only the evaluate step reads this file."""
+        """Test {{ "pairs" if r2r else "rows with features" }}. Only the evaluate step reads this file."""
         return self.root / "data" / "processed" / "test.csv"
 
+{% if r2r %}
+    @property
+    def generated(self) -> Path:
+        """Everything that `make predict` created, in one folder for each run."""
+        return self.root / "data" / "generated"
+
+    @property
+    def evaluated(self) -> Path:
+        """Outputs of the last evaluation that a person can review. Never shared."""
+        return self.root / "data" / "processed" / "evaluation"
+
+    @property
+    def review(self) -> Path:
+        """Page and scores of the human review. Never shared."""
+        return self.reports / "review"
+{% else %}
     @property
     def predictions(self) -> Path:
         """Default output of the predict step."""
         return self.root / "data" / "processed" / "predictions.csv"
+{% endif %}
 
     @property
     def model(self) -> Path:
@@ -196,7 +232,7 @@ class Paths:
 {% if cookiecutter.data_type != "tabular" %}
     @property
     def data_report(self) -> Path:
-        """Counts and sample IDs of everything that `make data` noticed."""
+        """Counts and {{ "" if r2r else "sample " }}IDs of everything that `make data` noticed."""
         return self.reports / "data_report.json"
 
     @property
@@ -204,11 +240,13 @@ class Paths:
         """Names of files that are not in the manifest. File names can be private."""
         return self.root / "data" / "interim" / "unlisted_files.txt"
 
+{% if not r2r %}
     @property
     def examples(self) -> Path:
         """Samples for a person to look at, only if the brief allows them. Never shared."""
         return self.reports / "examples"
 
+{% endif %}
 {% endif %}
     @property
     def error_analysis(self) -> Path:

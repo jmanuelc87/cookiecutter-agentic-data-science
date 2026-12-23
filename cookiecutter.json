@@ -12,14 +12,28 @@
     "tabular",
     "image",
     "text",
-    "audio"
+    "audio",
+    "none"
   ],
   "task": [
     "classification",
     "regression",
     "forecasting",
     "anomaly_detection",
-    "clustering"
+    "clustering",
+    "r2r"
+  ],
+  "input_resource": [
+    "none",
+    "text",
+    "image",
+    "audio"
+  ],
+  "output_resource": [
+    "none",
+    "text",
+    "image",
+    "audio"
   ],
   "framework": [
     "sklearn",
@@ -54,7 +68,8 @@
   "__license_name": "{{ {'none': 'No license granted', 'MIT': 'MIT License', 'Apache-2.0': 'Apache License 2.0', 'MITNC-1.0': 'MIT + No Claude License 1.0'}[cookiecutter.license] }}",
   "__license_id": "{{ {'none': '', 'MIT': 'MIT', 'Apache-2.0': 'Apache-2.0', 'MITNC-1.0': 'LicenseRef-MITNC-1.0'}[cookiecutter.license] }}",
   "__demo_target": "{{ {'classification': 'demo_label', 'regression': {'image': 'demo_diameter', 'text': 'demo_rating', 'audio': 'demo_pitch'}.get(cookiecutter.data_type, ''), 'anomaly_detection': 'demo_is_unusual'}.get(cookiecutter.task, '') }}",
-  "_template_version": "2.1.0",
+  "__r2r_pair": "{{ (cookiecutter.input_resource[0] ~ '2' ~ cookiecutter.output_resource[0]) | upper if cookiecutter.task == 'r2r' else '' }}",
+  "_template_version": "2.2.0",
   "_torch_version": "2.14.1",
   "_torchvision_version": "0.29.2",
   "_torchaudio_version": "2.11.1",
@@ -76,14 +91,17 @@
     "licenses"
   ],
   "_reserved_module_names": [
+    "accelerate",
     "configs",
     "conftest",
     "data",
+    "diffusers",
     "docs",
     "dotenv",
     "dvc",
     "hatchling",
     "huggingface_hub",
+    "jiwer",
     "joblib",
     "license",
     "licenses",
@@ -97,6 +115,7 @@
     "numpy",
     "pandas",
     "pandas_stubs",
+    "peft",
     "pil",
     "pillow",
     "pydantic",
@@ -107,6 +126,7 @@
     "references",
     "reports",
     "ruff",
+    "sacrebleu",
     "safetensors",
     "scikit_learn",
     "site",
@@ -136,7 +156,8 @@
       "tabular": "Tabular: a row of numbers and categories, or a time series",
       "image": "Image: one image file",
       "text": "Text: one text",
-      "audio": "Audio: one recording"
+      "audio": "Audio: one recording",
+      "none": "None: only for r2r, which has an input and an output instead"
     },
     "task": {
       "__prompt__": "What should the model do?",
@@ -144,7 +165,22 @@
       "regression": "Regression: predict a number for each row",
       "forecasting": "Forecasting: predict future values of something measured over time (tabular only)",
       "anomaly_detection": "Anomaly detection: find unusual rows, with few or no labels",
-      "clustering": "Clustering: discover groups without predefined labels"
+      "clustering": "Clustering: discover groups without predefined labels",
+      "r2r": "Resource to resource: turn a text, image or sound into another one, from paired examples"
+    },
+    "input_resource": {
+      "__prompt__": "What goes into the model? (only for r2r)",
+      "none": "None: for every other task",
+      "text": "Text",
+      "image": "Image",
+      "audio": "Audio"
+    },
+    "output_resource": {
+      "__prompt__": "What does the model create? (only for r2r)",
+      "none": "None: for every other task",
+      "text": "Text",
+      "image": "Image",
+      "audio": "Audio"
     },
     "framework": {
       "__prompt__": "Modeling framework",

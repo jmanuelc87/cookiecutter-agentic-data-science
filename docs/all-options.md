@@ -62,12 +62,13 @@ uv installs this version if you do not have it.
 
 | `data_type` | Each example is | Tasks | `framework` |
 |---|---|---|---|
-| `tabular` | a row of a table, or a period of a time series | all five | `sklearn`; `pytorch` except for clustering |
-| `image` | one image file | all except forecasting | `pytorch` |
-| `text` | one text, in the manifest or in a file | all except forecasting | `sklearn`, `pytorch` |
-| `audio` | one recording: WAV, FLAC, OGG or MP3 | all except forecasting | `pytorch` |
+| `tabular` | a row of a table, or a period of a time series | all except `r2r` | `sklearn`; `pytorch` except for clustering |
+| `image` | one image file | all except forecasting and `r2r` | `pytorch` |
+| `text` | one text, in the manifest or in a file | all except forecasting and `r2r` | `sklearn`, `pytorch` |
+| `audio` | one recording: WAV, FLAC, OGG or MP3 | all except forecasting and `r2r` | `pytorch` |
+| `none` | a pair of an input and an output | only `r2r` | `pytorch` |
 
-Each project has one data type, and contains nothing of the others. It cannot be changed later.
+With `r2r`, leave `data_type` out: the wrapper sets it to `none`. Each project has one data type, and contains nothing of the others. It cannot be changed later.
 [Images, text and audio](data-types/index.md) helps to choose, and says which combinations are fully tested.
 
 ## `task`
@@ -84,6 +85,7 @@ For tabular data (the guides of [images](data-types/images.md), [text](data-type
 | `forecasting` | predict the next periods of one or many related series | gradient boosting or a network on past values | last value, seasonal naive |
 | `anomaly_detection` | find unusual rows, with or without labels for evaluation | Isolation Forest or an autoencoder | robust z-score, random scores |
 | `clustering` | discover groups of rows | k-means | the same model on shuffled data |
+| `r2r` | turn one text, image or sound into another | an encoder and a decoder, or a pretrained model | the output of the most similar training input |
 
 Each project has one task, and contains nothing of the others. Choose with care: it cannot be changed
 later. [Choose a task](https://github.com/jmanuelc87/cookiecutter-agentic-data-science/blob/main/AGENTS.md#choose-a-task)
@@ -102,12 +104,28 @@ Metrics for the brief:
 | `forecasting` | `mae`, `rmse`, `wape`, `mase` |
 | `anomaly_detection` | with labels `average_precision`, `precision_at_budget`, `recall_at_budget`; without labels `seed_stability`, `resample_stability` |
 | `clustering` | `silhouette`, `davies_bouldin`, `stability` |
+| `r2r` | text: `chrf`, `exact_match`, and `wer` or `cer` for speech; aligned images: `mae`, `psnr`, `ssim`; aligned sounds: `logmel_distance`, `si_sdr`; other images and sounds: `human_review` |
+
+## `input_resource`
+
+What goes into an `r2r` model. With any other task, it must be `none`.
+
+--8<-- "generated/options/input_resource.md"
+
+## `output_resource`
+
+What comes out of an `r2r` model. With any other task, it must be `none`.
+
+--8<-- "generated/options/output_resource.md"
+
+`r2r` needs both. They can be equal, for example text to text for a translation. [Resource to resource](r2r/index.md) explains
+the nine pairs.
 
 ## `framework`
 
 --8<-- "generated/options/framework.md"
 
-Images and audio need `pytorch`, and clustering of tabular data needs `sklearn`. With `pytorch`, the project also gets
+Images, audio and `r2r` need `pytorch`, and clustering of tabular data needs `sklearn`. With `pytorch`, the project also gets
 `make setup-gpu` and `make gpu-check`, and `make fetch-model` for images, text and audio. PyTorch projects still use
 scikit-learn for metrics and simple baselines.
 

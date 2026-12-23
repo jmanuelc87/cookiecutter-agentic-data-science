@@ -1,0 +1,135 @@
+{% set module = cookiecutter.__module_name %}
+{% set input, output = cookiecutter.input_resource, cookiecutter.output_resource %}
+{% set pretrained = cookiecutter.__r2r_pair in ["T2T", "I2T", "A2T", "T2I"] %}
+{% set kinds = [input, output] | unique | sort %}
+{% macro code(names) %}
+{% for name in names | sort %}
+      - {{ module }}/{{ name }}.py
+{% endfor %}
+{% endmacro %}
+{% set data = ["brief", "config", "dataset", "files", "resources", "synthetic"] + kinds %}
+{% set network = ["modeling/decoder", "modeling/encoder", "modeling/model", "modeling/network"] + (["modeling/pretrained"] if pretrained else []) %}
+stages:
+  # Writes the synthetic pairs. Delete this stage when you use real data.
+  demo_data:
+    cmd: python -m {{ module }}.dataset demo
+    deps:
+{{ code(["dataset", "files", "resources", "synthetic"] + kinds) }}{# #}
+    params:
+      - configs/training.yaml:
+          - preprocessing
+    outs:
+      # persist: DVC must never delete files here, because real ones could be among them.
+{% if input != "text" %}
+      - data/raw/inputs:
+          persist: true
+{% endif %}
+      - data/raw/manifest.csv:
+          persist: true
+{% if output != "text" %}
+      - data/raw/outputs:
+          persist: true
+{% endif %}
+      - data/raw/scoring:
+          persist: true
+
+  data:
+    cmd: python -m {{ module }}.dataset validate
+    deps:
+      - ${data.raw_path}
+{% if input != "text" %}
+      - data/raw/inputs
+{% endif %}
+{% if output != "text" %}
+      - data/raw/outputs
+{% endif %}
+{{ code(data) }}{# #}
+      - project_brief.yaml
+    params:
+      - configs/training.yaml:
+          - data
+          - preprocessing
+    outs:
+      - data/interim/dataset.csv
+      - data/interim/unlisted_files.txt
+      - reports/data_report.json:
+          cache: false
+
+  features:
+    cmd: python -m {{ module }}.features
+    deps:
+{{ code(data + ["evaluation", "features"]) }}{# #}
+      - data/interim/dataset.csv
+      - project_brief.yaml
+    params:
+      - configs/evaluation.yaml:
+    outs:
+      - data/processed/test.csv
+      - data/processed/train.csv
+      - data/processed/validation.csv
+
+  train:
+    cmd: python -m {{ module }}.modeling.train
+    deps:
+      - ${data.raw_path}
+{% if input != "text" %}
+      - data/raw/inputs
+{% endif %}
+{% if output != "text" %}
+      - data/raw/outputs
+{% endif %}
+{{ code(data + network + ["evaluation", "modeling/train", "tracking"]) }}{# #}
+      - data/processed/train.csv
+      - data/processed/validation.csv
+      - project_brief.yaml
+    params:
+      - configs/evaluation.yaml:
+      - configs/training.yaml:
+    outs:
+      - models/model
+      - reports/training.json:
+          cache: false
+
+  evaluate:
+    cmd: python -m {{ module }}.evaluation
+    deps:
+{{ code(data + network + ["evaluation", "plots", "review", "tracking"]) }}{# #}
+      - data/processed/test.csv
+      - data/processed/train.csv
+      - data/processed/validation.csv
+      - models/model
+      - project_brief.yaml
+      - reports/training.json
+    params:
+      - configs/evaluation.yaml:
+      - configs/training.yaml:
+    outs:
+      - data/processed/evaluation
+      - reports/error_analysis.json:
+          cache: false
+      - reports/figures:
+          cache: false
+          persist: true
+      - reports/run.json:
+          cache: false
+    metrics:
+      - reports/metrics.json:
+          cache: false
+
+  predict:
+    cmd: python -m {{ module }}.modeling.predict
+    deps:
+      - ${data.scoring_path}
+{% if input != "text" %}
+      - data/raw/scoring/inputs
+{% endif %}
+{{ code(data + network + ["evaluation", "modeling/predict"]) }}{# #}
+      - models/model
+      - project_brief.yaml
+    params:
+      - configs/training.yaml:
+          - data
+    outs:
+      # Earlier runs stay.
+      - data/generated:
+          persist: true

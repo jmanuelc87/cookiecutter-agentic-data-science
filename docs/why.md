@@ -34,11 +34,13 @@ no test can tell whether the target is the right one. A person must still review
 
 ## When not to use it
 
-The template is for **tables, images, texts or recordings**, and has five [tasks](all-options.md#task):
-classification, regression, forecasting of numbers, anomaly detection and clustering. Choose something else if you need:
+The template is for **tables, images, texts or recordings**, and has six [tasks](all-options.md#task):
+classification, regression, forecasting of numbers, anomaly detection, clustering, and turning one text, image or sound into
+another. Choose something else if you need:
 
-- two data types in one project, such as photos with a description
-- to find objects in images, to transcribe speech, to translate or to generate text
+- two data types in one project, except for one [pair of input and output](r2r/index.md)
+- to find objects in images, or to chat with a model
+- natural speech, realistic photos or fluent text without a pretrained model and a GPU
 - to recognize the face or the voice of a person
 - several targets for each row, probabilistic forecasts, or anomalies within sequences
 - a service that answers predictions online, or a Docker image

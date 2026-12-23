@@ -1,3 +1,6 @@
+{% if cookiecutter.task == "r2r" %}
+{% include "tasks/r2r/docs/model_card.md" %}
+{% else %}
 # Model card
 
 <!-- AGENT:EXTEND model-card -->
@@ -42,3 +45,4 @@ A seeded synthetic dataset, described in the data dictionary. It contains no rea
 - {{ {"image": "Cameras, light and places", "text": "Languages, dialects and topics", "audio": "Microphones, rooms and noise"}[cookiecutter.data_type] }} that are missing in the training data can cause errors.
 {% endif %}
 - Name here the groups or situations in which the model is weak or could cause harm.
+{% endif %}
