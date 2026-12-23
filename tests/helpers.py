@@ -20,8 +20,19 @@ OPTIONS = {
     "data_versioning": ["dvc", "none"],
     "docs": ["mkdocs", "none"],
 }
+LICENSES = ["none", "MIT", "Apache-2.0", "MITNC-1.0"]
+
+
+def add_license(answers: dict[str, str]) -> dict[str, str]:
+    """Rotate the licenses: each one meets every task, framework and docs value."""
+    versioning = OPTIONS["data_versioning"].index(answers["data_versioning"])
+    tracking = OPTIONS["tracking"].index(answers["tracking"])
+    return {**answers, "license": LICENSES[2 * versioning + tracking]}
+
+
 COMBINATIONS = [
-    dict(zip(OPTIONS, values, strict=True)) for values in itertools.product(*OPTIONS.values())
+    add_license(dict(zip(OPTIONS, values, strict=True)))
+    for values in itertools.product(*OPTIONS.values())
 ]
 
 
@@ -36,20 +47,21 @@ def full_combinations() -> list[dict[str, str]]:
             "data_versioning": versioning,
             "docs": framework ^ tracking,
         }
-        result.append({name: OPTIONS[name][index] for name, index in chosen.items()})
+        result.append(add_license({name: OPTIONS[name][index] for name, index in chosen.items()}))
     return result
 
 
 def combination_id(answers: dict[str, str]) -> str:
-    """Name a combination, for example `classification-sklearn-mlflow-dvc-mkdocs`."""
-    return "-".join(f"no_{name}" if answers[name] == "none" else answers[name] for name in OPTIONS)
+    """Name a combination, for example `classification-sklearn-mlflow-dvc-mkdocs-MIT`."""
+    return "-".join(f"no_{name}" if value == "none" else value for name, value in answers.items())
 
 
 def generate_project(output_dir: Path, **answers: Any) -> Path:
     """Generate a project in this process, with the same code as the wrapper."""
-    answers = {"project_name": "Test Project", **answers}
+    answers = {"project_name": "Test Project", "author_name": "Test Team", **answers}
     resolved = generate.complete_answers(answers)
     generate.check_names(resolved)
+    generate.check_copyright(resolved)
     return generate.generate(answers, resolved, output_dir)
 
 

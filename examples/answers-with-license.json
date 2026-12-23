@@ -1,0 +1,15 @@
+{
+  "project_name": "House Prices",
+  "description": "Predict the sale price of a house.",
+  "author_name": "Data Science Team",
+  "github_owner": "",
+  "python_version": "3.12",
+  "task": "regression",
+  "framework": "sklearn",
+  "tracking": "mlflow",
+  "data_versioning": "dvc",
+  "docs": "mkdocs",
+  "license": "MIT",
+  "copyright_holder": "Example Research Group",
+  "copyright_year": "2026"
+}

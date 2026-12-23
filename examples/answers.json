@@ -8,5 +8,8 @@
   "framework": "sklearn",
   "tracking": "mlflow",
   "data_versioning": "dvc",
-  "docs": "mkdocs"
+  "docs": "mkdocs",
+  "license": "none",
+  "copyright_holder": "Data Science Team",
+  "copyright_year": "2026"
 }

@@ -91,6 +91,30 @@
         "none"
       ],
       "default": "mkdocs"
+    },
+    "license": {
+      "type": "string",
+      "description": "License of the project",
+      "enum": [
+        "none",
+        "MIT",
+        "Apache-2.0",
+        "MITNC-1.0"
+      ],
+      "default": "none"
+    },
+    "copyright_holder": {
+      "type": "string",
+      "description": "Free text on one line. If missing, author_name is used. Every license except none needs a real name.",
+      "maxLength": 200,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]*(?![\\s\\S])",
+      "default": "{{ cookiecutter.author_name }}"
+    },
+    "copyright_year": {
+      "type": "string",
+      "description": "Four digits in quotes, such as \"2026\". If missing, the current year is used.",
+      "pattern": "^[0-9]{4}(?![\\s\\S])",
+      "default": "{% now 'local', '%Y' %}"
     }
   }
 }

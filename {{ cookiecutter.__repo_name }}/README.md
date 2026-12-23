@@ -145,6 +145,26 @@ may be public even if the repository is private.
 ## Protected files
 
 `.github/CODEOWNERS` names {{ cookiecutter.github_owner }} as owner of the brief, the evaluation code
-and settings, the guardrail tests and the CI workflow. GitHub enforces this only after you turn on
-branch protection for `main` with **Require review from Code Owners**.
+and settings, the guardrail tests, the CI workflow and `LICENSE`. GitHub enforces this only after you
+turn on branch protection for `main` with **Require review from Code Owners**.
 {% endif %}
+
+## License
+
+{{ cookiecutter.__copyright }}
+
+{% if cookiecutter.license == "none" %}
+No license is granted for this project. `Private :: Do Not Upload` in `pyproject.toml` stops an
+accidental upload to PyPI.
+{% else %}
+This project is under the [{{ cookiecutter.__license_name }}](LICENSE).
+{% endif %}
+{% if cookiecutter.license == "Apache-2.0" %}
+
+There is no `NOTICE` file. One is needed if the project includes Apache-licensed work that has its own
+`NOTICE` file, because section 4(d) requires its attribution notices to be kept. It can also hold
+attribution notices of this project.
+{% endif %}
+
+This covers only the project itself. It does not replace the terms of dependencies, datasets or
+pretrained models. `references/data-dictionary.md` lists the terms of each dataset.

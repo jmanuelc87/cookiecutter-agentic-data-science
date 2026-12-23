@@ -66,6 +66,11 @@ To fix style, run `uv run --no-sync ruff check --fix .` and `uv run --no-sync ru
 
 - Do not change the split, metric, threshold or guardrail tests without explicit user approval.
 - Do not weaken or skip a test to make it pass.
+- Do not edit `LICENSE`, change the project license or remove third-party notices without explicit user
+  approval.
+- Before you add a dependency, dataset or pretrained model, check its license and report terms that may
+  conflict with the project's use.
+- Follow the project license and the user's instructions about which tools may access the project.
 - Do not read or print sensitive raw data. Use `SCHEMA`, the data dictionary and
   `make_synthetic_data`.
 - Never edit `data/raw`. Never commit data, models or secrets.

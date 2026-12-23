@@ -32,10 +32,33 @@ The first value is the default. `answers.schema.json` has the exact rules.
 | `tracking`        | `mlflow`, `wandb`              | `mlflow` is local. `wandb` starts offline; sharing runs needs an account.   |
 | `data_versioning` | `dvc`, `none`                  | `dvc` versions data and caches steps. With `none`, Make runs the steps.     |
 | `docs`            | `mkdocs`, `none`               | Documentation site with API reference and results.                          |
+| `license`         | `none`, `MIT`, `Apache-2.0`, `MITNC-1.0` | License of the project. See "License" below.                      |
+| `copyright_holder` | text                          | A person or an organization. If missing, `author_name` is used.             |
+| `copyright_year`  | four digits, as text           | If missing, the current year is used.                                       |
 
 
 Forecasting, image or text models, serving, Docker and hyperparameter sweeps are not supported. Tell
 the user if the request needs them.
+
+## License
+
+Ask the user which license they want if they did not say. If they cannot be asked, use `none` and
+report it. Never choose or recommend a license. Describe the options with these facts:
+
+| | `none` | `MIT` | `Apache-2.0` | `MITNC-1.0` |
+|---|---|---|---|---|
+| Others may use, change and share it | no permission granted | yes | yes | yes, except excluded parties |
+| Commercial use | no permission granted | yes | yes | yes, except excluded parties |
+| Explicit patent license | no | no | yes | no |
+| OSI-approved open source | no | yes | yes | no |
+| Must travel with copies | not applicable | copyright and license notice | license, notices and a statement of changes | copyright, license notice and Section 2, also for derived work |
+
+- `MITNC-1.0` is MIT + No Claude License 1.0. Its Section 2 excludes Anthropic, PBC and related parties.
+- None of the options is a non-commercial license. If the user asks for one, say so, and do not
+  substitute `MITNC-1.0`.
+- If the user writes "MITNC" or "MIT NC", confirm that they mean MIT + No Claude.
+- For questions about legal effects, point to the license text in
+  `{{ cookiecutter.__repo_name }}/licenses/` and suggest a lawyer.
 
 ## Next steps
 
@@ -52,6 +75,7 @@ In the new project:
 - Project files are in `{{ cookiecutter.__repo_name }}/`. They contain Jinja, so formatters and
 linters skip them. Check the generated projects instead.
 - Every option value must leave no trace in projects that did not choose it.
+- Never edit the license texts in `licenses/`; they are official copies with recorded checksums.
 - `cookiecutter.json` and `answers.schema.json` must stay in sync.
 - See "Add an option" in `README.md`.
 
@@ -82,61 +106,4 @@ Permitted Commits Types:
 
 ## Behavioral Guidelines
 
-### 1. Think Before Coding
-
-**Don't assume. Don't hide confusion. Surface tradeoffs.**
-
-Before implementing:
-
-- State your assumptions explicitly. If uncertain, ask.
-- If multiple interpretations exist, present them - don't pick silently.
-- If a simpler approach exists, say so. Push back when warranted.
-- If something is unclear, stop. Name what's confusing. Ask.
-
-### 2. Simplicity First
-
-**Minimum code that solves the problem. Nothing speculative.**
-
-- No features beyond what was asked.
-- No abstractions for single-use code.
-- No "flexibility" or "configurability" that wasn't requested.
-- No error handling for impossible scenarios.
-- If you write 200 lines and it could be 50, rewrite it.
-
-Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, simplify.
-
-### 3. Surgical Changes
-
-**Touch only what you must. Clean up only your own mess.**
-
-When editing existing code:
-
-- Don't "improve" adjacent code, comments, or formatting.
-- Don't refactor things that aren't broken.
-- Match existing style, even if you'd do it differently.
-- If you notice unrelated dead code, mention it - don't delete it.
-
-When your changes create orphans:
-
-- Remove imports/variables/functions that YOUR changes made unused.
-- Don't remove pre-existing dead code unless asked.
-
-The test: Every changed line should trace directly to the user's request.
-
-### 4. Goal-Driven Execution
-
-**Define success criteria. Loop until verified.**
-
-Transform tasks into verifiable goals:
-
-- "Add validation" → "Write tests for invalid inputs, then make them pass"
-- "Fix the bug" → "Write a test that reproduces it, then make it pass"
-- "Refactor X" → "Ensure tests pass before and after"
-
-For multi-step tasks, state a brief plan:
-
-```
-1. [Step] → verify: [check]
-2. [Step] → verify: [check]
-3. [Step] → verify: [check]
-```
+Read and follow [docs/agent-guidelines.md](docs/agent-guidelines.md) before changing anything here.
