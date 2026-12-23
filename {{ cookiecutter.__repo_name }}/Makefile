@@ -12,8 +12,8 @@ SCORING_DATA := $(shell sed -n 's/^  scoring_path: *//p' configs/training.yaml)
 DATASET := data/interim/dataset.csv
 {% if cookiecutter.data_type != "tabular" %}
 # Files that were added, changed or removed after the last run of a step. A folder changes when a file
-# in it is added or removed.
-changed = $(if $(wildcard $(2)),$(shell find $(wildcard $(1)) -newer $(2) 2>/dev/null | head -n 1))
+# in it is added or removed. Without a folder, GNU find would search the whole project.
+changed = $(if $(and $(wildcard $(1)),$(wildcard $(2))),$(shell find $(wildcard $(1)) -newer $(2) 2>/dev/null | head -n 1))
 RAW_FILES = $(if $(call changed,$(dir $(RAW_DATA))files,$(DATASET)),FORCE)
 SCORING_FILES = $(if $(call changed,$(dir $(SCORING_DATA))files,$(PREDICTIONS)),FORCE)
 {% endif %}
