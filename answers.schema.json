@@ -21,7 +21,7 @@
       "minLength": 1,
       "maxLength": 300,
       "pattern": "^[^\\u0000-\\u001f\\u007f\\u2028\\u2029]*\\S[^\\u0000-\\u001f\\u007f\\u2028\\u2029]*$",
-      "default": "A tabular machine learning project."
+      "default": "A machine learning project."
     },
     "author_name": {
       "type": "string",
@@ -46,6 +46,17 @@
         "3.14"
       ],
       "default": "3.12"
+    },
+    "data_type": {
+      "type": "string",
+      "description": "What is each example?",
+      "enum": [
+        "tabular",
+        "image",
+        "text",
+        "audio"
+      ],
+      "default": "tabular"
     },
     "task": {
       "type": "string",

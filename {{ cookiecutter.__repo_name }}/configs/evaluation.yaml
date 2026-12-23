@@ -10,7 +10,7 @@ cv_folds: 5
 test_size: 0.3
 cv_folds: 5
 # Without labels: how often the detector is fitted again to see if its scores stay the same.
-stability_runs: 5
+stability_runs: {{ 5 if cookiecutter.data_type == "tabular" else 3 }}
 {% elif cookiecutter.task == "clustering" %}
 test_size: 0.3
 cv_folds: 5
@@ -23,4 +23,11 @@ minimum_silhouette_gain: 0.1
 {% else %}
 test_size: 0.2
 cv_folds: 5
+{% endif %}
+{% if cookiecutter.data_type != "tabular" %}
+# How models{% if cookiecutter.task in ["classification", "anomaly_detection"] %} and thresholds{% endif %} are chosen, always within the training data:
+# validation_split: hold out one part; the usual choice, because networks take long to train
+# cross_validation: use cv_folds parts in turn; better for small datasets
+model_selection: validation_split
+validation_size: 0.2
 {% endif %}

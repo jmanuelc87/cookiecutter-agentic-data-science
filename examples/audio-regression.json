@@ -1,0 +1,16 @@
+{
+  "project_name": "Pump Wear",
+  "description": "Estimate the wear of a pump, from 0 to 100, from a recording of its sound.",
+  "author_name": "Data Science Team",
+  "github_owner": "",
+  "python_version": "3.12",
+  "data_type": "audio",
+  "task": "regression",
+  "framework": "pytorch",
+  "tracking": "mlflow",
+  "data_versioning": "dvc",
+  "docs": "mkdocs",
+  "license": "none",
+  "copyright_holder": "Data Science Team",
+  "copyright_year": "2026"
+}

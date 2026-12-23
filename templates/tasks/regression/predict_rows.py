@@ -9,7 +9,12 @@ def predict_rows(bundle: ModelBundle, frame: pd.DataFrame, brief: Brief) -> pd.D
     Returns:
         The row IDs and the predicted value.
     """
+{% if cookiecutter.data_type == "text" %}
+    settings = PreprocessingConfig.model_validate(bundle.metadata["preprocessing"])
+    inputs = build_features(frame, settings)
+{% else %}
     inputs = build_features(frame)
+{% endif %}
     check_features(bundle, inputs)
     result = frame[brief.id_columns].assign(prediction=bundle.model.pipeline.predict(inputs))
     limits = brief.valid_range

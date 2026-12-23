@@ -13,6 +13,9 @@ from typing import Any, Self
 import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator, clone
+{% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}
+from sklearn.ensemble import IsolationForest
+{% endif %}
 from sklearn.metrics import average_precision_score
 from sklearn.model_selection import (
     GroupShuffleSplit,
@@ -23,6 +26,9 @@ from sklearn.model_selection import (
 )
 from sklearn.pipeline import Pipeline
 
+{% if cookiecutter.data_type != "tabular" %}
+from . import samples
+{% endif %}
 from .brief import Brief, load_brief
 from .config import (
     EvaluationConfig,
@@ -118,7 +124,7 @@ def choose_threshold(scores: np.ndarray, alert_budget: float) -> float:
     """Find the score above which a row causes an alert.
 
     Args:
-        scores: Scores of the training rows.
+        scores: Scores of {{ "the" if cookiecutter.data_type == "tabular" else "held-out" }} training rows.
         alert_budget: Largest share of rows that may cause an alert.
 
     Returns:
@@ -202,6 +208,34 @@ def score_stability(
     return {name: result["mean"] for name, result in summarize(runs).items()}
 
 
+{% if cookiecutter.data_type != "tabular" %}
+def held_out_scores(
+    fit: Fit, frame: pd.DataFrame, brief: Brief, config: EvaluationConfig
+) -> np.ndarray:
+    """Score training rows with a detector that has not seen them.
+
+    A detector knows its own training samples, so their scores are too low for a threshold.
+
+    Args:
+        fit: Fits preprocessing and detector on the rows it receives.
+        frame: Training rows. Labels are not used, not even to divide the rows.
+        brief: Project brief.
+        config: Evaluation settings.
+
+    Returns:
+        Scores of the validation split.
+    """
+    fit_rows, held_out = holdout_indices(
+        brief.split.strategy,
+        pd.Series(0, index=range(len(frame))),
+        split_values(frame, brief),
+        test_size=config.validation_size,
+        seed=config.split_seed,
+    )
+    return anomaly_scores(fit(frame.iloc[fit_rows]), frame.iloc[held_out])
+
+
+{% endif %}
 def finish_model(
     fit: Fit, frame: pd.DataFrame, brief: Brief, config: EvaluationConfig
 ) -> FittedModel:
@@ -218,7 +252,11 @@ def finish_model(
         the stability of the scores.
     """
     pipeline = fit(frame)
+{% if cookiecutter.data_type == "tabular" %}
     threshold = choose_threshold(anomaly_scores(pipeline, frame), brief.alert_budget)
+{% else %}
+    threshold = choose_threshold(held_out_scores(fit, frame, brief, config), brief.alert_budget)
+{% endif %}
     settings: dict[str, Any] = {"alert_threshold": threshold}
     if not brief.label_column:
         settings |= score_stability(pipeline, frame, brief, config)
@@ -349,7 +387,18 @@ def baseline_estimators(selected: Any, brief: Brief) -> dict[str, Any]:
     Returns:
         Unfitted detectors by name.
     """
+{% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}
+
+    def with_simple_features(detector: Any) -> Pipeline:
+        return Pipeline([("features", samples.simple_features(reduced=True)), ("model", detector)])
+
+    baselines: dict[str, Any] = {
+        "baseline_z_score": with_simple_features(RobustZScore()),
+        "baseline_simple": with_simple_features(IsolationForest(random_state=0)),
+    }
+{% else %}
     baselines: dict[str, Any] = {"baseline_z_score": RobustZScore()}
+{% endif %}
     if brief.label_column:
         baselines["baseline_random"] = ConstantScore()
     return baselines

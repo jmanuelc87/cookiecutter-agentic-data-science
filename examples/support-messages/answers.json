@@ -1,0 +1,14 @@
+{
+  "project_name": "Support Messages",
+  "description": "Decide whether a message to the support team is urgent.",
+  "author_name": "Support Analytics Team",
+  "github_owner": "",
+  "python_version": "3.12",
+  "data_type": "text",
+  "task": "classification",
+  "framework": "sklearn",
+  "tracking": "mlflow",
+  "data_versioning": "dvc",
+  "docs": "mkdocs",
+  "license": "none"
+}

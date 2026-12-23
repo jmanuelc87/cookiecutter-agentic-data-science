@@ -139,6 +139,35 @@ def check_no_leakage(train: pd.DataFrame, test: pd.DataFrame, brief: Brief) -> N
         times = _time_values(pd.concat([train[column], test[column]], ignore_index=True))
         if times.iloc[: len(train)].max() >= times.iloc[len(train) :].min():
             raise LeakageError("training data is not strictly older than evaluation data")
+{% if cookiecutter.data_type != "tabular" %}
+    if brief.group_column and set(train[brief.group_column]) & set(test[brief.group_column]):
+        raise LeakageError(f"groups of {brief.group_column} are in both parts; use another split")
+    if identical := set(train["content_sha256"]) & set(test["content_sha256"]):
+        raise LeakageError(
+            f"{len(identical)} samples have identical content in both training and evaluation "
+            "data; reports/data_report.json lists the duplicates, and a person must decide"
+        )
+
+
+def warn_about_near_duplicates(train: pd.DataFrame, test: pd.DataFrame) -> int:
+    """Warn if almost identical samples are in both parts. `samples.py` explains the method.
+
+    Args:
+        train: Training rows.
+        test: Test rows.
+
+    Returns:
+        Number of test rows that look like a training row.
+    """
+    similar = int((samples.find_similar(test["fingerprint"], train["fingerprint"]) > 0).sum())
+    if similar:
+        logger.warning(
+            "%d test samples are near-duplicates of training samples; add a group column that "
+            "keeps them together, or the results may look too good",
+            similar,
+        )
+    return similar
+{% endif %}
 
 
 def split_values(frame: pd.DataFrame, brief: Brief) -> pd.Series | None:
@@ -180,6 +209,9 @@ def split_frame(
     )
     train, test = frame.iloc[train_rows], frame.iloc[test_rows]
     check_no_leakage(train, test, brief)
+{% if cookiecutter.data_type != "tabular" %}
+    warn_about_near_duplicates(train, test)
+{% endif %}
 {% if task == "classification" %}
     check_class_sizes(train[brief.target_column], target, config.cv_folds, "the training data")
     check_class_sizes(test[brief.target_column], target, 1, "the test data")
@@ -192,7 +224,11 @@ def split_frame(
 def fold_frames(
     frame: pd.DataFrame, brief: Brief, config: EvaluationConfig
 ) -> Iterator[tuple[pd.DataFrame, pd.DataFrame]]:
+{% if cookiecutter.data_type == "tabular" %}
     """Divide training data into cross-validation folds and check each for leakage.
+{% else %}
+    """Divide training data for model selection, as set in the config, and check for leakage.
+{% endif %}
 
     Args:
         frame: Training data.
@@ -202,6 +238,7 @@ def fold_frames(
     Yields:
         Training rows and validation rows of each fold.
     """
+{% if cookiecutter.data_type == "tabular" %}
     folds = cv_indices(
         brief.split.strategy,
         {{ values_of_frame }},
@@ -209,6 +246,26 @@ def fold_frames(
         folds=config.cv_folds,
         seed=config.split_seed,
     )
+{% else %}
+    if config.model_selection == "validation_split":
+        folds = [
+            holdout_indices(
+                brief.split.strategy,
+                {{ values_of_frame }},
+                split_values(frame, brief),
+                test_size=config.validation_size,
+                seed=config.split_seed,
+            )
+        ]
+    else:
+        folds = cv_indices(
+            brief.split.strategy,
+            {{ values_of_frame }},
+            split_values(frame, brief),
+            folds=config.cv_folds,
+            seed=config.split_seed,
+        )
+{% endif %}
     for train_rows, validation_rows in folds:
         train, validation = frame.iloc[train_rows], frame.iloc[validation_rows]
         check_no_leakage(train, validation, brief)

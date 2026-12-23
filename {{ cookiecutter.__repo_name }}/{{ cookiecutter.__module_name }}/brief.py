@@ -73,6 +73,9 @@ class Brief(StrictModel):
 {% if task != "forecasting" %}
     id_columns: list[str] = Field(min_length=1)
 {% endif %}
+{% if cookiecutter.data_type != "tabular" %}
+{% include "data/media/brief_fields.py" %}
+{% endif %}
     prediction_time: str = Field(min_length=1)
     unavailable_at_prediction: list[str]
     primary_metric: Metric
@@ -96,7 +99,7 @@ class Brief(StrictModel):
                 *self.unavailable_at_prediction,
 {% if task == "forecasting" %}
                 *self.known_in_advance,
-{% elif task == "clustering" %}
+{% elif task == "clustering" and cookiecutter.data_type == "tabular" %}
                 *self.features,
 {% endif %}
             ]
@@ -113,6 +116,10 @@ class Brief(StrictModel):
         return self
 
 {% include "tasks/" ~ task ~ "/brief_checks.py" %}
+{% if cookiecutter.data_type != "tabular" %}
+
+{% include "data/media/brief_checks.py" %}
+{% endif %}
 
 {% if task in ["anomaly_detection", "clustering"] %}
     @model_validator(mode="after")
@@ -136,6 +143,10 @@ class Brief(StrictModel):
         columns = {*self.outcome_columns, *self.id_columns, *self.unavailable_at_prediction}
         if self.split.column:
             columns.add(self.split.column)
+{% if cookiecutter.data_type != "tabular" %}
+        if self.group_column:
+            columns.add(self.group_column)
+{% endif %}
         return columns
 
 

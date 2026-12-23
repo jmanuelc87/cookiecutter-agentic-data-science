@@ -14,5 +14,5 @@ candidates:
       max_iter: 200
       max_leaf_nodes: 31
 {% else %}
-{% include "common/candidates_mlp.yaml" %}
+{% include "data/tabular/candidates_mlp.yaml" %}
 {% endif %}

@@ -3,6 +3,9 @@
 Outputs contain aggregated values only, never single data rows.
 """
 
+{% if cookiecutter.data_type != "tabular" %}
+import shutil
+{% endif %}
 from itertools import pairwise
 from pathlib import Path
 from typing import Any
@@ -17,9 +20,14 @@ import pandas as pd
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
+{% if cookiecutter.data_type != "tabular" %}
+from . import samples
+{% endif %}
 from .brief import Brief
 from .evaluation import FittedModel
+{% if cookiecutter.data_type == "tabular" %}
 from .features import feature_columns
+{% endif %}
 
 {% include "common/plot_helpers.py" %}
 
@@ -99,3 +107,8 @@ def error_analysis(model: FittedModel, test: pd.DataFrame, brief: Brief) -> dict
         "by_target_range": _errors_by_target_range(target, errors, model.settings["target_ranges"]),
         "by_segment": _segments(errors.abs(), test, brief),
     }
+{% if cookiecutter.data_type != "tabular" %}
+
+
+{% include "data/media/examples.py" %}
+{% endif %}

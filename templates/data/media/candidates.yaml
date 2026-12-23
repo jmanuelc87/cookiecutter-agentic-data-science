@@ -1,0 +1,54 @@
+{% set task = cookiecutter.task %}
+{% if task == "clustering" %}
+# Each candidate is tried with every number of groups that project_brief.yaml allows. The validation split
+# of the training data picks the best one.
+{% elif task == "anomaly_detection" %}
+# With labels, the validation split of the training data picks the best candidate. Without labels nothing
+# can compare them, so keep only one and do not tune it.
+{% else %}
+# The validation split of the training data picks the best candidate.
+{% endif %}
+candidates:
+{% if cookiecutter.framework == "sklearn" %}
+  - name: tfidf_{{ {"classification": "logistic_regression", "regression": "ridge", "anomaly_detection": "isolation_forest", "clustering": "k_means"}[task] }}
+{% if task == "classification" %}
+    kind: logistic_regression
+    params:
+      alpha: 0.1
+{% elif task == "regression" %}
+    kind: ridge
+    params:
+      alpha: 1.0
+{% elif task == "anomaly_detection" %}
+    kind: isolation_forest
+    params:
+      n_estimators: 200
+      max_samples: 256
+{% else %}
+    kind: k_means
+    params:
+      n_init: 10
+{% endif %}
+{% else %}
+{% if task == "anomaly_detection" %}
+  - name: small_autoencoder
+    kind: autoencoder
+{% elif task == "clustering" %}
+  - name: network_k_means
+    kind: k_means
+{% else %}
+  - name: small_network
+    kind: network
+{% endif %}
+    params:
+{% if task == "clustering" %}
+      n_init: 10
+{% endif %}
+      width: 16
+      embedding_size: {{ 8 if task in ["anomaly_detection", "clustering"] else 32 }}
+      dropout: {{ "0.0" if task in ["anomaly_detection", "clustering"] else 0.1 }}
+      learning_rate: 0.003
+      batch_size: 32
+      max_epochs: 30
+      patience: 5
+{% endif %}

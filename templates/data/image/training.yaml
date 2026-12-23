@@ -1,0 +1,8 @@
+# How images are prepared. fit decides what happens when the shape differs from height and width: crop cuts
+# off the edges, pad adds borders and stretch distorts. Larger images than maximum_pixels are rejected.
+preprocessing:
+  color_mode: RGB
+  height: 32
+  width: 32
+  fit: crop
+  maximum_pixels: 50000000

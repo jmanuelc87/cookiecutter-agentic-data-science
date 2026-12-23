@@ -1,9 +1,11 @@
-purpose: "DEMO: plan a different newsletter for each group of customers."
+purpose: "DEMO: {{ "plan a different newsletter for each group of customers" if cookiecutter.data_type == "tabular" else "give each team samples that are alike" }}."
+{% if cookiecutter.data_type == "tabular" %}
 # The only columns that decide the groups. Names from the raw data or from `build_features`.
 features: [visits_per_month, basket_value, discount_share, days_since_visit, channel]
+{% endif %}
 number_of_groups:
-  minimum: 2
-  maximum: 8
+  minimum: {{ 2 if cookiecutter.data_type == "tabular" else 3 }}
+  maximum: {{ 8 if cookiecutter.data_type == "tabular" else 5 }}
 # Smallest useful group, as a share of the training rows.
 minimum_group_size: 0.05
 # Must rows that arrive later also get a group?

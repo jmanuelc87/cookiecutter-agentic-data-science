@@ -12,7 +12,17 @@ from sklearn.ensemble import IsolationForest
 from sklearn.pipeline import Pipeline
 
 from ..brief import Brief
+{% if cookiecutter.data_type == "text" %}
+from ..config import (
+    CandidateConfig,
+    PreprocessingConfig,
+    TrainingConfig,
+    read_json,
+    write_json,
+)
+{% else %}
 from ..config import CandidateConfig, TrainingConfig, read_json, write_json
+{% endif %}
 {% if cookiecutter.framework == "pytorch" %}
 from ..evaluation import FittedModel, anomaly_scores, split_values
 {% else %}
@@ -44,6 +54,11 @@ def candidate_models(config: TrainingConfig, brief: Brief) -> dict[str, Candidat
     return {candidate.name: candidate for candidate in config.candidates}
 
 
+{% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}
+{% include "common/model_network_options.py" %}
+
+
+{% endif %}
 def build_estimator(candidate: CandidateConfig, config: TrainingConfig) -> Any:
     """Create the unfitted detector for one candidate.
 
@@ -61,7 +76,11 @@ def build_estimator(candidate: CandidateConfig, config: TrainingConfig) -> Any:
         return IsolationForest(random_state=config.seed, **candidate.params)
 {% else %}
     if candidate.kind == "autoencoder":
+{% if cookiecutter.data_type == "tabular" %}
         return AutoencoderDetector(seed=config.seed, device=config.device, **candidate.params)
+{% else %}
+        return AutoencoderDetector(**network_options(config), **candidate.params)
+{% endif %}
 {% endif %}
     raise ValueError(f"unknown model kind in configs/training.yaml: {candidate.kind}")
 
@@ -120,7 +139,12 @@ def predict_rows(bundle: ModelBundle, frame: pd.DataFrame, brief: Brief) -> pd.D
         The row IDs, the anomaly score, where higher means more unusual, and whether the score is
         above the saved alert threshold.
     """
+{% if cookiecutter.data_type == "text" %}
+    settings = PreprocessingConfig.model_validate(bundle.metadata["preprocessing"])
+    inputs = build_features(frame, settings)
+{% else %}
     inputs = build_features(frame)
+{% endif %}
     check_features(bundle, inputs)
     scores = anomaly_scores(bundle.model.pipeline, inputs)
     alerts = scores > bundle.model.settings["alert_threshold"]

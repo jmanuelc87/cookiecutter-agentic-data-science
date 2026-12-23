@@ -11,7 +11,13 @@ from typing import Any
 
 TEMPLATE = Path(__file__).resolve().parents[1]
 FRAGMENTS = TEMPLATE / "docs" / "generated"
-EXAMPLES = ["customer-churn", "store-sales", "customer-segments"]
+EXAMPLES = [
+    "customer-churn",
+    "store-sales",
+    "customer-segments",
+    "support-messages",
+    "part-defects",
+]
 
 # Defaults that Cookiecutter computes.
 COMPUTED_DEFAULTS = {
@@ -52,6 +58,9 @@ NOTES = {
     "<package>/features.py": "features and preprocessing",
     "<package>/modeling": "model, training and prediction",
     "<package>/modeling/network.py": "the neural network (only with PyTorch)",
+    "<package>/modeling/encoder.py": "layers for images, text or audio (only with PyTorch)",
+    "<package>/modeling/pretrained.py": "loads pretrained models (only with PyTorch)",
+    "<package>/samples.py": "reads and checks samples (not with tabular data)",
     "<package>/tracking.py": "the only module that uses the tracking tool",
 }
 

@@ -1,0 +1,45 @@
+# [person]: a person gave this fact.
+# [agent]: the agent wrote it, and a person checked it.
+status: ready  # [agent] set after every fact below was known
+
+business_problem: "Urgent messages wait for hours behind questions that are not urgent."  # [person]
+decision_supported: "Which messages the support team answers first."  # [person]
+
+target_column: urgent  # [person]
+positive_class: 1  # [person] the message is urgent
+classes: null
+error_costs:  # [person] an urgent message that waits is worse than one read too early
+  false_positive: 1
+  false_negative: 10
+id_columns: [sample_id]  # [agent] every manifest has this column
+
+group_column: customer_id  # [person] one customer often writes several similar messages
+independence_confirmed_by: null
+
+involves_people: true  # [person] customers write their names and addresses
+is_sensitive: false  # [person]
+usage_permission: "The privacy officer approved this use for the support team."  # [person]
+data_source: "Export of the company's own support system."  # [person]
+data_license: "Internal data; not for use outside the company."  # [person]
+languages: [en, es]  # [person]
+examples_in_local_reports: false  # [person]
+
+prediction_time: "When a message arrives, before anyone has read it."  # [person]
+unavailable_at_prediction: [answered_at, answer_minutes]  # [agent] known only after the answer
+
+primary_metric: average_precision  # [person] few messages are urgent
+minimum_score: 0.5  # [person]
+
+split:
+  strategy: group  # [person] the model must work for new customers
+  column: customer_id  # [agent] the same as group_column
+
+data_sensitivity: confidential  # [person]
+
+external_services:
+  data_allowed: false  # [person]
+  run_data_allowed: false  # [person] the saved model contains words from the messages
+  cloud_gpu_allowed: false  # [person]
+
+other_constraints:
+  - "Every message is still read by a person; the model only changes the order."  # [person]

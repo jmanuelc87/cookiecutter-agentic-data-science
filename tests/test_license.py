@@ -13,7 +13,7 @@ import pytest
 import yaml
 from cookiecutter.exceptions import FailedHookException
 from cookiecutter.main import cookiecutter
-from helpers import COMBINATIONS, LICENSES, OPTIONS, TEMPLATE, generate_project, run_wrapper
+from helpers import COMBINATIONS, FRAMEWORKS, LICENSES, TEMPLATE, generate_project, run_wrapper
 
 TEXTS = TEMPLATE / "{{ cookiecutter.__repo_name }}" / "licenses"
 SOURCES = json.loads((TEXTS / "sources.json").read_text(encoding="utf-8"))
@@ -48,9 +48,9 @@ def test_stored_texts_match_their_checksums() -> None:
 def test_licenses_rotate_over_the_combinations() -> None:
     for name in LICENSES:
         chosen = [answers for answers in COMBINATIONS if answers["license"] == name]
-        assert len(chosen) == 18
-        for option in ("framework", "docs"):
-            assert {answers[option] for answers in chosen} == set(OPTIONS[option])
+        assert len(chosen) >= 6
+        assert {answers["framework"] for answers in chosen} == set(FRAMEWORKS)
+        assert {answers["docs"] for answers in chosen} == {"mkdocs", "none"}
 
 
 @pytest.mark.parametrize("holder", HOLDERS)

@@ -1,7 +1,8 @@
 # Agentic Data Science Template
 
 A [Cookiecutter](https://cookiecutter.readthedocs.io/) template that creates machine learning projects for AI agents and
-people: classification, regression, forecasting, anomaly detection and clustering. A new project already trains,
+people: classification, regression, forecasting, anomaly detection and clustering, for tables, images, text or audio. A
+new project already trains,
 evaluates and documents a small model on synthetic data. It contains written instructions for the agent, or person, who
 adapts it to real data.
 
@@ -47,16 +48,46 @@ Each one has a request to paste, the answers and a completed project brief:
 - [Customer churn](examples/customer-churn/): the simplest start
 - [Store sales](examples/store-sales/): a neural network, with an optional GPU
 - [Customer segments](examples/customer-segments/): the smallest project
+- [Support messages](examples/support-messages/): text in two languages
+- [Part defects](examples/part-defects/): photos, with few known defects
 
-The `.json` files in `examples/` are starting answers for each task.
+The `.json` files in `examples/` are starting answers for each task and data type.
 [All options](docs/all-options.md#task) compares the tasks.
+
+## Data types
+
+Each project has one data type and one task, with one label, number, score or group for each example.
+
+| `data_type` | `sklearn` | `pytorch` |
+|---|---|---|
+| `tabular` | all five tasks | all except clustering |
+| `text` | all except forecasting | all except forecasting |
+| `image` | not available | all except forecasting |
+| `audio` | not available | all except forecasting |
+
+**Fully tested**, which means installed, trained and every command run:
+
+- classification of `tabular` data with `sklearn`
+- regression of `audio` with `pytorch`
+- forecasting of `tabular` data with `sklearn`
+- anomaly detection of `image` data with `pytorch`
+- clustering of `text` with `sklearn`
+
+The other 20 combinations are **only generated and linted**; no test trains them. Run `make setup`, `make check` and
+`make pipeline` in such a project before you change it.
+
+Not supported: several data types in one project, object detection, segmentation, reading text in images, speech
+recognition, translation, text generation, face or speaker identification, and video.
+[Images, text and audio](docs/data-types/index.md) explains the files, the splits, privacy and pretrained models.
 
 ## Contribute
 
 See [Contributing](docs/contributing.md) for the setup, the tests and how to add an option.
 
 ```bash
-uv run pytest -n auto   # fast tests
+uv run pytest -n auto         # fast tests
+uv run pytest -m focused -n 2 # tests of single features
+uv run pytest -m full -n 2    # train one project for each task
 make site               # build the documentation site
 ```
 

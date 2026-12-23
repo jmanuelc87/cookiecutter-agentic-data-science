@@ -5,8 +5,16 @@ import logging
 from pathlib import Path
 
 from ..brief import load_brief
+{% if cookiecutter.data_type == "tabular" %}
 from ..config import Paths, load_training_config, setup_logging
+{% else %}
+from ..config import Paths, PreprocessingConfig, load_training_config, setup_logging
+{% endif %}
+{% if cookiecutter.data_type == "tabular" %}
 from ..dataset import read_raw, validate_schema
+{% else %}
+from ..dataset import read_batch
+{% endif %}
 from .model import load_model, predict_rows
 
 logger = logging.getLogger(__name__)
@@ -23,8 +31,15 @@ def run(paths: Paths, source: Path | None = None, destination: Path | None = Non
     brief = load_brief(paths)
     source = source or paths.root / load_training_config(paths).data.scoring_path
     destination = destination or paths.predictions
+{% if cookiecutter.data_type == "tabular" %}
     frame = validate_schema(read_raw(source), brief, for_prediction=True)
     predictions = predict_rows(load_model(paths.model), frame, brief)
+{% else %}
+    model = load_model(paths.model)
+    settings = PreprocessingConfig.model_validate(model.metadata["preprocessing"])
+    frame, _ = read_batch(source, brief, settings)
+    predictions = predict_rows(model, frame, brief)
+{% endif %}
     destination.parent.mkdir(parents=True, exist_ok=True)
     predictions.to_csv(destination, index=False)
     logger.info("wrote %d predictions", len(predictions))

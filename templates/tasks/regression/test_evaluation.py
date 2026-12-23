@@ -10,7 +10,8 @@ import pytest
 from {{ cookiecutter.__module_name }} import brief as brief_module
 from {{ cookiecutter.__module_name }} import dataset, evaluation, plots
 from {{ cookiecutter.__module_name }}.brief import Brief, ValidRange
-from {{ cookiecutter.__module_name }}.config import Paths
+from {{ cookiecutter.__module_name }}.config import Paths{% if cookiecutter.data_type != "tabular" %}, load_training_config{% endif %}
+
 from {{ cookiecutter.__module_name }}.modeling import model
 
 {% include "common/test_metric_rules.py" %}
@@ -54,7 +55,12 @@ def test_values_outside_the_valid_range_are_reported(
     brief = brief.model_copy(update={"valid_range": ValidRange(minimum=None, maximum=-1)})
     with pytest.raises(dataset.SchemaError, match="outside the valid_range"):
         dataset.validate_schema(dataset.make_synthetic_data(), brief)
+{% if cookiecutter.data_type == "tabular" %}
     batch = dataset.make_scoring_data(brief)
+{% else %}
+    source = finished_run.root / load_training_config(finished_run).data.scoring_path
+    batch = dataset.validate_schema(dataset.read_raw(source), brief, for_prediction=True)
+{% endif %}
     with caplog.at_level(logging.WARNING):
         predictions = model.predict_rows(model.load_model(finished_run.model), batch, brief)
     assert len(predictions) == len(batch)

@@ -1,0 +1,5 @@
+$ uv run scripts/generate.py --answers examples/part-defects/answers.json --dry-run --output-dir ..
+The answers are valid. The project would be created in /path/to/part-defects
+
+$ uv run scripts/generate.py --answers examples/part-defects/answers.json --output-dir ..
+/path/to/part-defects

@@ -1,0 +1,14 @@
+{
+  "project_name": "Part Defects",
+  "description": "Find photos of metal parts that look unusual.",
+  "author_name": "Quality Control Team",
+  "github_owner": "",
+  "python_version": "3.12",
+  "data_type": "image",
+  "task": "anomaly_detection",
+  "framework": "pytorch",
+  "tracking": "mlflow",
+  "data_versioning": "dvc",
+  "docs": "none",
+  "license": "none"
+}

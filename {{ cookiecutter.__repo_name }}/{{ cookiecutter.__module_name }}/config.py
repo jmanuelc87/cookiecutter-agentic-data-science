@@ -2,9 +2,14 @@
 
 import json
 import logging
+{% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}
+import re
+{% endif %}
 from dataclasses import dataclass
 from pathlib import Path
-{% if cookiecutter.framework == "pytorch" %}
+{% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}
+from typing import Any, Literal, Self
+{% elif cookiecutter.framework == "pytorch" or cookiecutter.data_type != "tabular" %}
 from typing import Any, Literal
 {% else %}
 from typing import Any
@@ -12,12 +17,29 @@ from typing import Any
 
 import yaml
 from dotenv import load_dotenv
+{% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+{% else %}
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+{% endif %}
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 # Real environment variables win over values in .env.
 load_dotenv(PROJECT_ROOT / ".env", override=False)
+{% if cookiecutter.data_type in ["image", "audio"] %}
+
+# Preprocessed files. Their names depend on the content and the settings, so they are never outdated.
+CACHE_FOLDER = PROJECT_ROOT / "data" / "interim" / "cache"
+{% endif %}
+{% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}
+{% if cookiecutter.data_type == "text" %}
+
+{% endif %}
+# State of unfinished training runs, and models downloaded by `make fetch-model`.
+CHECKPOINT_FOLDER = PROJECT_ROOT / "models" / "checkpoints"
+PRETRAINED_FOLDER = PROJECT_ROOT / "models" / "pretrained"
+{% endif %}
 
 
 class StrictModel(BaseModel):
@@ -49,12 +71,30 @@ class CandidateConfig(StrictModel):
     params: dict[str, Any] = Field(default_factory=dict)
 
 
+{% if cookiecutter.data_type != "tabular" %}
+{% include "data/" ~ cookiecutter.data_type ~ "/config.py" %}
+
+
+{% if cookiecutter.framework == "pytorch" %}
+{% include "data/media/config_network.py" %}
+
+
+{% endif %}
+{% endif %}
 class TrainingConfig(StrictModel):
     """Contents of `configs/training.yaml`."""
 
     seed: int = Field(ge=0)
     data: DataConfig
+{% if cookiecutter.data_type != "tabular" %}
+    preprocessing: PreprocessingConfig
+{% endif %}
     candidates: list[CandidateConfig] = Field(min_length=1)
+{% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}
+    model: ModelConfig
+    training: LoopConfig
+    augmentation: AugmentationConfig
+{% endif %}
 {% if cookiecutter.framework == "pytorch" %}
     device: Literal["auto", "cpu", "mps", "cuda"] = "auto"
 {% endif %}
@@ -74,6 +114,10 @@ class EvaluationConfig(StrictModel):
     split_seed: int = Field(ge=0)
     test_size: float = Field(gt=0, lt=1)
     cv_folds: int = Field(ge=2)
+{% if cookiecutter.data_type != "tabular" %}
+    model_selection: Literal["validation_split", "cross_validation"]
+    validation_size: float = Field(gt=0, lt=1)
+{% endif %}
 {% if cookiecutter.task == "anomaly_detection" %}
     stability_runs: int = Field(ge=2)
 {% elif cookiecutter.task == "clustering" %}
@@ -149,6 +193,23 @@ class Paths:
         """Test metrics as plain numbers."""
         return self.reports / "metrics.json"
 
+{% if cookiecutter.data_type != "tabular" %}
+    @property
+    def data_report(self) -> Path:
+        """Counts and sample IDs of everything that `make data` noticed."""
+        return self.reports / "data_report.json"
+
+    @property
+    def unlisted_files(self) -> Path:
+        """Names of files that are not in the manifest. File names can be private."""
+        return self.root / "data" / "interim" / "unlisted_files.txt"
+
+    @property
+    def examples(self) -> Path:
+        """Samples for a person to look at, only if the brief allows them. Never shared."""
+        return self.reports / "examples"
+
+{% endif %}
     @property
     def error_analysis(self) -> Path:
         """Errors aggregated by segment."""

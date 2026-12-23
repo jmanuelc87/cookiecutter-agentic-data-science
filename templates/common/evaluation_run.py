@@ -6,17 +6,28 @@ def run(paths: Paths) -> None:
     """
     # Imported here because these modules use the rules defined above.
     from . import plots, tracking
+{% if cookiecutter.data_type != "tabular" %}
+    from .dataset import read_rows
+{% endif %}
     from .modeling.model import fit_estimator, load_model
 
     brief = load_brief(paths)
     config = load_evaluation_config(paths)
     training = read_json(paths.training_record)
+{% if cookiecutter.data_type == "tabular" %}
     train, test = pd.read_csv(paths.train), pd.read_csv(paths.test)
+{% else %}
+    train, test = read_rows(paths.train, paths), read_rows(paths.test, paths)
+{% endif %}
     check_no_leakage(train, test, brief)
 
     model = load_model(paths.model).model
     metrics = {"model": score_model(model, test, brief, config)}
+{% if cookiecutter.task == "clustering" and cookiecutter.framework == "pytorch" %}
+    selected = Pipeline(model.pipeline.steps[1:])
+{% else %}
     selected = model.pipeline.named_steps["model"]
+{% endif %}
     for name, estimator in baseline_estimators(selected, brief).items():
         fit = partial(fit_estimator, estimator, brief=brief)
         baseline = finish_model(fit, train, brief, config)
@@ -32,6 +43,10 @@ def run(paths: Paths) -> None:
     plots.write_review_list(model, test, brief, paths.review_list)
 {% elif cookiecutter.task == "clustering" %}
     files.append(plots.write_group_profiles(model, paths.group_profiles))
+{% endif %}
+{% if cookiecutter.data_type != "tabular" %}
+    # Real samples stay on this machine: `files` never includes them.
+    plots.write_examples(model, test, brief, paths.examples)
 {% endif %}
 
     with tracking.start_run(
@@ -67,6 +82,9 @@ def run(paths: Paths) -> None:
             )
             if brief.label_column
             else None,
+{% elif cookiecutter.task == "clustering" and cookiecutter.framework == "pytorch" %}
+            # The simple baseline compares samples in other units, so its score is only shown.
+            "beats_baselines": is_better(metric, score, metrics["baseline_shuffled"][metric]),
 {% else %}
             "beats_baselines": all(
                 is_better(metric, score, values[metric])

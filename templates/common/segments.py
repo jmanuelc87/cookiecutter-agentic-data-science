@@ -6,11 +6,15 @@ MINIMUM_SEGMENT_ROWS = 5
 def _segments(
     {{ value }}: pd.Series, test: pd.DataFrame, brief: Brief
 ) -> dict[str, list[dict[str, Any]]]:
-    """Average {{ "the alerts" if cookiecutter.task == "anomaly_detection" else "the error of each row" }} by feature, leaving out small segments."""
+    """Average {{ "the alerts" if cookiecutter.task == "anomaly_detection" else "the error of each row" }} by {{ "feature" if cookiecutter.data_type == "tabular" else "description" }}, leaving out small segments."""
     # AGENT:EXTEND error-analysis
     # Add the segments that matter for the decision in project_brief.yaml.
     result = {}
+{% if cookiecutter.data_type == "tabular" %}
     for name in feature_columns(test, brief):
+{% else %}
+    for name in samples.description_columns(test):
+{% endif %}
         values = test[name]
         if pd.api.types.is_numeric_dtype(values) and values.nunique() > 4:
             values = pd.qcut(values, 4, duplicates="drop").astype(str)

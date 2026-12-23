@@ -4,6 +4,7 @@
   "author_name": "Retail Planning Team",
   "github_owner": "",
   "python_version": "3.12",
+  "data_type": "tabular",
   "task": "regression",
   "framework": "pytorch",
   "tracking": "wandb",

@@ -1,12 +1,18 @@
 {
   "project_name": "My Data Science Project",
-  "description": "A tabular machine learning project.",
+  "description": "A machine learning project.",
   "author_name": "Your Name",
   "github_owner": "",
   "python_version": [
     "3.12",
     "3.13",
     "3.14"
+  ],
+  "data_type": [
+    "tabular",
+    "image",
+    "text",
+    "audio"
   ],
   "task": [
     "classification",
@@ -47,8 +53,11 @@
   "__copyright": "{{ ('Copyright (c) ' ~ cookiecutter.copyright_year ~ ' ' ~ (cookiecutter.copyright_holder | trim)) | trim }}",
   "__license_name": "{{ {'none': 'No license granted', 'MIT': 'MIT License', 'Apache-2.0': 'Apache License 2.0', 'MITNC-1.0': 'MIT + No Claude License 1.0'}[cookiecutter.license] }}",
   "__license_id": "{{ {'none': '', 'MIT': 'MIT', 'Apache-2.0': 'Apache-2.0', 'MITNC-1.0': 'LicenseRef-MITNC-1.0'}[cookiecutter.license] }}",
-  "_template_version": "2.0.0",
+  "__demo_target": "{{ {'classification': 'demo_label', 'regression': {'image': 'demo_diameter', 'text': 'demo_rating', 'audio': 'demo_pitch'}.get(cookiecutter.data_type, ''), 'anomaly_detection': 'demo_is_unusual'}.get(cookiecutter.task, '') }}",
+  "_template_version": "2.1.0",
   "_torch_version": "2.14.1",
+  "_torchvision_version": "0.29.2",
+  "_torchaudio_version": "2.11.1",
   "_cuda_index": "cu132",
   "_placeholder_holders": [
     "",
@@ -74,6 +83,7 @@
     "dotenv",
     "dvc",
     "hatchling",
+    "huggingface_hub",
     "joblib",
     "license",
     "licenses",
@@ -87,6 +97,8 @@
     "numpy",
     "pandas",
     "pandas_stubs",
+    "pil",
+    "pillow",
     "pydantic",
     "pymdown_extensions",
     "pytest",
@@ -95,11 +107,16 @@
     "references",
     "reports",
     "ruff",
+    "safetensors",
     "scikit_learn",
     "site",
     "sklearn",
+    "soundfile",
     "tests",
     "torch",
+    "torchaudio",
+    "torchvision",
+    "transformers",
     "types_pyyaml",
     "wandb",
     "yaml"
@@ -114,18 +131,25 @@
     "author_name": "Author: a person or a team",
     "github_owner": "GitHub code owner of the protected files, as @user or @org/team (empty for none)",
     "python_version": "Python version",
+    "data_type": {
+      "__prompt__": "What is each example?",
+      "tabular": "Tabular: a row of numbers and categories, or a time series",
+      "image": "Image: one image file",
+      "text": "Text: one text",
+      "audio": "Audio: one recording"
+    },
     "task": {
       "__prompt__": "What should the model do?",
       "classification": "Classification: predict a category for each row",
       "regression": "Regression: predict a number for each row",
-      "forecasting": "Forecasting: predict future values of something measured over time",
+      "forecasting": "Forecasting: predict future values of something measured over time (tabular only)",
       "anomaly_detection": "Anomaly detection: find unusual rows, with few or no labels",
-      "clustering": "Clustering: discover groups without predefined labels (scikit-learn only)"
+      "clustering": "Clustering: discover groups without predefined labels"
     },
     "framework": {
       "__prompt__": "Modeling framework",
-      "sklearn": "scikit-learn: simple models, the best start for tabular data",
-      "pytorch": "PyTorch: a small neural network, with optional GPU"
+      "sklearn": "scikit-learn: simple models, the best start for tabular data and text",
+      "pytorch": "PyTorch: a small neural network, with optional GPU; needed for images and audio"
     },
     "tracking": {
       "__prompt__": "Experiment tracking",

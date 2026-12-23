@@ -132,7 +132,7 @@ def feature_columns(frame: pd.DataFrame, brief: Brief) -> list[str]:
     return [name for name in frame.columns if name not in excluded]
 
 
-{% include "common/preprocessor.py" %}
+{% include "data/tabular/preprocessor.py" %}
 
 
 def run(paths: Paths) -> None:

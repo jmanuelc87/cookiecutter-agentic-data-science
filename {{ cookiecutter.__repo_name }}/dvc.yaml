@@ -8,24 +8,53 @@ stages:
     cmd: python -m {{ cookiecutter.__module_name }}.dataset demo
     deps:
       - {{ cookiecutter.__module_name }}/dataset.py
+{% if cookiecutter.data_type != "tabular" %}
+      - {{ cookiecutter.__module_name }}/samples.py
+{% endif %}
       - project_brief.yaml
     outs:
+{% if cookiecutter.data_type == "tabular" %}
       - data/raw/demo.csv
       - data/raw/demo_scoring.csv
+{% else %}
+      # persist: DVC must never delete files here, because real ones could be among them.
+{% if cookiecutter.data_type != "text" %}
+      - data/raw/files:
+          persist: true
+{% endif %}
+      - data/raw/manifest.csv:
+          persist: true
+      - data/raw/scoring:
+          persist: true
+{% endif %}
 
   data:
     cmd: python -m {{ cookiecutter.__module_name }}.dataset validate
     deps:
       - ${data.raw_path}
+{% if cookiecutter.data_type not in ["tabular", "text"] %}
+      - data/raw/files
+{% endif %}
       - {{ cookiecutter.__module_name }}/brief.py
       - {{ cookiecutter.__module_name }}/config.py
       - {{ cookiecutter.__module_name }}/dataset.py
+{% if cookiecutter.data_type != "tabular" %}
+      - {{ cookiecutter.__module_name }}/samples.py
+{% endif %}
       - project_brief.yaml
     params:
       - configs/training.yaml:
           - data
+{% if cookiecutter.data_type != "tabular" %}
+          - preprocessing
+{% endif %}
     outs:
       - data/interim/dataset.csv
+{% if cookiecutter.data_type != "tabular" %}
+      - data/interim/unlisted_files.txt
+      - reports/data_report.json:
+          cache: false
+{% endif %}
 
   features:
     cmd: python -m {{ cookiecutter.__module_name }}.features
@@ -34,10 +63,17 @@ stages:
       - {{ cookiecutter.__module_name }}/config.py
       - {{ cookiecutter.__module_name }}/evaluation.py
       - {{ cookiecutter.__module_name }}/features.py
+{% if cookiecutter.data_type != "tabular" %}
+      - {{ cookiecutter.__module_name }}/samples.py
+{% endif %}
       - data/interim/dataset.csv
       - project_brief.yaml
     params:
       - configs/evaluation.yaml:
+{% if cookiecutter.data_type == "text" %}
+      - configs/training.yaml:
+          - preprocessing
+{% endif %}
     outs:
       - data/processed/test.csv
       - data/processed/train.csv
@@ -46,16 +82,28 @@ stages:
     cmd: python -m {{ cookiecutter.__module_name }}.modeling.train
     deps:
       - ${data.raw_path}
+{% if cookiecutter.data_type not in ["tabular", "text"] %}
+      - data/raw/files
+{% endif %}
       - {{ cookiecutter.__module_name }}/brief.py
       - {{ cookiecutter.__module_name }}/config.py
       - {{ cookiecutter.__module_name }}/dataset.py
       - {{ cookiecutter.__module_name }}/evaluation.py
       - {{ cookiecutter.__module_name }}/features.py
       - {{ cookiecutter.__module_name }}/modeling/model.py
+{% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}
+      - {{ cookiecutter.__module_name }}/modeling/encoder.py
+{% endif %}
 {% if cookiecutter.framework == "pytorch" %}
       - {{ cookiecutter.__module_name }}/modeling/network.py
 {% endif %}
+{% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}
+      - {{ cookiecutter.__module_name }}/modeling/pretrained.py
+{% endif %}
       - {{ cookiecutter.__module_name }}/modeling/train.py
+{% if cookiecutter.data_type != "tabular" %}
+      - {{ cookiecutter.__module_name }}/samples.py
+{% endif %}
       - {{ cookiecutter.__module_name }}/tracking.py
       - data/processed/train.csv
       - project_brief.yaml
@@ -75,10 +123,19 @@ stages:
       - {{ cookiecutter.__module_name }}/evaluation.py
       - {{ cookiecutter.__module_name }}/features.py
       - {{ cookiecutter.__module_name }}/modeling/model.py
+{% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}
+      - {{ cookiecutter.__module_name }}/modeling/encoder.py
+{% endif %}
 {% if cookiecutter.framework == "pytorch" %}
       - {{ cookiecutter.__module_name }}/modeling/network.py
 {% endif %}
+{% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}
+      - {{ cookiecutter.__module_name }}/modeling/pretrained.py
+{% endif %}
       - {{ cookiecutter.__module_name }}/plots.py
+{% if cookiecutter.data_type != "tabular" %}
+      - {{ cookiecutter.__module_name }}/samples.py
+{% endif %}
       - {{ cookiecutter.__module_name }}/tracking.py
       - data/processed/test.csv
       - data/processed/train.csv
@@ -111,16 +168,28 @@ stages:
     cmd: python -m {{ cookiecutter.__module_name }}.modeling.predict
     deps:
       - ${data.scoring_path}
+{% if cookiecutter.data_type not in ["tabular", "text"] %}
+      - data/raw/scoring/files
+{% endif %}
       - {{ cookiecutter.__module_name }}/brief.py
       - {{ cookiecutter.__module_name }}/config.py
       - {{ cookiecutter.__module_name }}/dataset.py
       - {{ cookiecutter.__module_name }}/evaluation.py
       - {{ cookiecutter.__module_name }}/features.py
       - {{ cookiecutter.__module_name }}/modeling/model.py
+{% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}
+      - {{ cookiecutter.__module_name }}/modeling/encoder.py
+{% endif %}
 {% if cookiecutter.framework == "pytorch" %}
       - {{ cookiecutter.__module_name }}/modeling/network.py
 {% endif %}
       - {{ cookiecutter.__module_name }}/modeling/predict.py
+{% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}
+      - {{ cookiecutter.__module_name }}/modeling/pretrained.py
+{% endif %}
+{% if cookiecutter.data_type != "tabular" %}
+      - {{ cookiecutter.__module_name }}/samples.py
+{% endif %}
       - models/model
       - project_brief.yaml
     params:

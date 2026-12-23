@@ -1,5 +1,5 @@
-target_column: demo_next_month_spend
-target_unit: "DEMO: euros"
+target_column: {{ "demo_next_month_spend" if cookiecutter.data_type == "tabular" else cookiecutter.__demo_target }}
+target_unit: "DEMO: {{ {"tabular": "euros", "image": "pixels", "text": "points from 0 to 10", "audio": "hertz"}[cookiecutter.data_type] }}"
 # Smallest and largest possible value of the target. Leave one empty if there is no limit.
 valid_range:
   minimum: 0

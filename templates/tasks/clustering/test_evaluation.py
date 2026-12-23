@@ -1,3 +1,4 @@
+{% set read = "pd.read_csv({})" if cookiecutter.data_type == "tabular" else "dataset.read_rows({}, finished_run)" %}
 """PROTECTED: metrics, groups and baseline, checked against values calculated by hand."""
 
 from typing import get_args
@@ -9,9 +10,9 @@ from sklearn.cluster import DBSCAN, KMeans
 from sklearn.metrics import adjusted_rand_score
 
 from {{ cookiecutter.__module_name }} import brief as brief_module
-from {{ cookiecutter.__module_name }} import dataset, evaluation, features, plots
+from {{ cookiecutter.__module_name }} import dataset, evaluation, {% if cookiecutter.data_type == "tabular" %}features, {% endif %}plots
 from {{ cookiecutter.__module_name }}.brief import Brief
-from {{ cookiecutter.__module_name }}.config import EvaluationConfig, Paths, read_json
+from {{ cookiecutter.__module_name }}.config import EvaluationConfig, Paths, {% if cookiecutter.data_type != "tabular" %}load_evaluation_config, {% endif %}read_json
 from {{ cookiecutter.__module_name }}.modeling import model
 
 {% include "common/test_metric_rules.py" %}
@@ -67,15 +68,25 @@ def test_saved_groups_are_ordered_by_size(finished_run: Paths) -> None:
     assert [int(line.split("|")[2]) for line in table[7:]] == rows
 
 
+{% if cookiecutter.data_type == "tabular" %}
 def test_true_groups_are_found(finished_run: Paths, brief: Brief) -> None:
+{% else %}
+def test_true_groups_are_found(finished_run: Paths, frame: pd.DataFrame) -> None:
+{% endif %}
+{% if cookiecutter.data_type == "tabular" %}
     raw = dataset.make_synthetic_data()
     fitted = model.load_model(finished_run.model).model
     groups, _ = evaluation.assign_groups(fitted, features.build_features(raw))
+{% else %}
+    fitted = model.load_model(finished_run.model).model
+    groups, _ = evaluation.assign_groups(fitted, frame)
+{% endif %}
     expected = dataset.synthetic_groups(dataset.DEMO_ROWS, dataset.DEMO_SEED)
     assert adjusted_rand_score(expected, groups) > 0.9
     assert read_json(finished_run.run_record)["result"]["evidence_of_groups"] == "clear"
 
 
+{% if cookiecutter.data_type == "tabular" %}
 def test_data_without_groups_gives_little_evidence(
     frame: pd.DataFrame, brief: Brief, evaluation_config: EvaluationConfig
 ) -> None:
@@ -96,13 +107,28 @@ def test_data_without_groups_gives_little_evidence(
         fitted = evaluation.finish_model(fit, shuffled, brief, evaluation_config)
         metrics[name] = evaluation.score_model(fitted, shuffled, brief, evaluation_config)
     assert evaluation.evidence_of_groups(metrics, evaluation_config) == "little"
+{% else %}
+def test_shuffled_values_give_little_evidence(finished_run: Paths) -> None:
+    fitted = model.load_model(finished_run.model).model
+    train = {{ read.format("finished_run.train") }}
+    values = evaluation.transform(fitted.pipeline, train)
+    shuffled = evaluation.ColumnShuffler(seed=3).fit(values).transform(values)
+    np.testing.assert_array_equal(np.sort(shuffled, axis=0), np.sort(values, axis=0))
+    config = load_evaluation_config(finished_run)
+    metrics = {}
+    for name, seed in (("model", 3), ("baseline_shuffled", 4)):
+        rows = evaluation.ColumnShuffler(seed=seed).fit(values).transform(values)
+        groups = KMeans(4, n_init=5, random_state=0).fit_predict(rows)
+        metrics[name] = evaluation.compute_metrics(rows, groups, config)
+    assert evaluation.evidence_of_groups(metrics, config) == "little"
+{% endif %}
 
 
 def test_groups_that_are_too_small_are_not_scored(
     finished_run: Paths, brief: Brief, evaluation_config: EvaluationConfig
 ) -> None:
     fitted = model.load_model(finished_run.model).model
-    test = pd.read_csv(finished_run.test)
+    test = {{ read.format("finished_run.test") }}
     smallest = min(profile["share"] for profile in fitted.settings["profiles"])
     strict = brief.model_copy(update={"minimum_group_size": smallest + 0.01})
     result = evaluation.score_model(fitted, test, strict, evaluation_config)
@@ -125,7 +151,7 @@ def test_profiles_hide_groups_with_very_few_rows() -> None:
 
 
 def test_error_analysis_compares_training_and_test_rows(finished_run: Paths, brief: Brief) -> None:
-    test = pd.read_csv(finished_run.test)
+    test = {{ read.format("finished_run.test") }}
     fitted = model.load_model(finished_run.model).model
     result = plots.error_analysis(fitted, test, brief)["by_group"]
     assert sum(row["test_rows"] for row in result) == len(test)

@@ -5,6 +5,9 @@ import sys
 
 MODULE_NAME = "{{ cookiecutter.__module_name }}"
 RESERVED = {{cookiecutter._reserved_module_names}}
+DATA_TYPE = "{{ cookiecutter.data_type }}"
+TASK = "{{ cookiecutter.task }}"
+FRAMEWORK = "{{ cookiecutter.framework }}"
 LICENSE = "{{ cookiecutter.license }}"
 # Rendering a list gives a Python literal, whatever quotes the text contains.
 HOLDER, YEAR = {{[cookiecutter.copyright_holder, cookiecutter.copyright_year]}}
@@ -22,6 +25,17 @@ def problem(name: str) -> str | None:
     return None
 
 
+def combination_problem() -> str | None:
+    """Explain why data type, task and framework do not fit, if they do not."""
+    if DATA_TYPE != "tabular" and TASK == "forecasting":
+        return "task: forecasting is only available for tabular data; regression is the closest"
+    if DATA_TYPE in ("image", "audio") and FRAMEWORK != "pytorch":
+        return f"framework: {DATA_TYPE} data is only available with pytorch"
+    if DATA_TYPE == "tabular" and TASK == "clustering" and FRAMEWORK != "sklearn":
+        return "framework: clustering of tabular data is only available with sklearn"
+    return None
+
+
 def copyright_problem(holder: str, year: str) -> str | None:
     """Explain why the copyright line cannot be used, if it cannot."""
     if len(year) != 4 or not (year.isascii() and year.isdigit()):
@@ -33,8 +47,8 @@ def copyright_problem(holder: str, year: str) -> str | None:
     return None
 
 
-if "{{ cookiecutter.task }}" == "clustering" and "{{ cookiecutter.framework }}" != "sklearn":
-    print("framework: clustering is only available with sklearn.", file=sys.stderr)
+if message := combination_problem():
+    print(f"{message}.", file=sys.stderr)
     raise SystemExit(1)
 if message := problem(MODULE_NAME):
     print(f"project_name: the package name '{MODULE_NAME}' {message}.", file=sys.stderr)

@@ -3,6 +3,9 @@
 They contain aggregated values only, never data rows.
 """
 
+{% if cookiecutter.data_type != "tabular" %}
+import shutil
+{% endif %}
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +19,13 @@ import pandas as pd
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from sklearn.decomposition import PCA
+{% if cookiecutter.data_type != "tabular" %}
+from sklearn.metrics import pairwise_distances
+{% endif %}
 
+{% if cookiecutter.data_type != "tabular" %}
+from . import samples
+{% endif %}
 from .brief import Brief
 from .evaluation import FittedModel, assign_groups, transform
 
@@ -35,7 +44,11 @@ def make_figures(model: FittedModel, test: pd.DataFrame, brief: Brief, folder: P
     groups, _ = assign_groups(model, test)
     return [
         _plot_sizes(model, groups, folder / "group_sizes.png"),
+{% if cookiecutter.data_type == "tabular" %}
         _plot_profiles(model, folder / "group_profiles.png"),
+{% else %}
+        _plot_center_distances(model, folder / "center_distances.png"),
+{% endif %}
         _plot_projection(values, groups, folder / "projection.png"),
     ]
 
@@ -52,6 +65,7 @@ def _plot_sizes(model: FittedModel, groups: np.ndarray, path: Path) -> Path:
     return _save(figure, path)
 
 
+{% if cookiecutter.data_type == "tabular" %}
 def _plot_profiles(model: FittedModel, path: Path) -> Path:
     preprocessor = model.pipeline.named_steps["preprocess"]
     names = [name.split("__", 1)[1] for name in preprocessor.get_feature_names_out()]
@@ -65,6 +79,18 @@ def _plot_profiles(model: FittedModel, path: Path) -> Path:
     # Categories are 0 or 1; numbers are measured in standard deviations from the mean.
     figure.colorbar(image, ax=axes, label="Scaled value")
     return _save(figure, path)
+{% else %}
+def _plot_center_distances(model: FittedModel, path: Path) -> Path:
+    distances = pairwise_distances(np.array(model.settings["centers"]))
+    figure, axes = _new_figure("Distance between group centers", "Group", "Group")
+    axes.grid(visible=False)
+    image = axes.imshow(distances, cmap="Blues", vmin=0)
+    names = [str(i + 1) for i in range(len(distances))]
+    axes.set_xticks(range(len(names)), names)
+    axes.set_yticks(range(len(names)), names)
+    figure.colorbar(image, ax=axes, label="Distance; similar groups are close")
+    return _save(figure, path)
+{% endif %}
 
 
 def _plot_projection(values: np.ndarray, groups: np.ndarray, path: Path) -> Path:
@@ -127,7 +153,11 @@ def error_analysis(model: FittedModel, test: pd.DataFrame, brief: Brief) -> dict
                 "mean_distance": float(distances[chosen].mean()) if chosen.any() else None,
             }
         )
+{% if cookiecutter.data_type == "tabular" %}
     return {"features": brief.features, "by_group": result}
+{% else %}
+    return {"by_group": result}
+{% endif %}
 
 
 def write_group_profiles(model: FittedModel, destination: Path) -> Path:
@@ -159,3 +189,8 @@ def write_group_profiles(model: FittedModel, destination: Path) -> Path:
     ]
     destination.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return destination
+{% if cookiecutter.data_type != "tabular" %}
+
+
+{% include "data/media/examples.py" %}
+{% endif %}

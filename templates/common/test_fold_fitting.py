@@ -37,7 +37,11 @@ def test_preprocessing_and_model_see_only_the_training_rows_of_each_fold(
     # Without labels, each fold is followed by refits that measure the stability of the scores.
     fitted = fitted[:: len(fitted) // len(scored)]
 {% endif %}
+{% if cookiecutter.data_type == "tabular" %}
     assert len(fitted) == len(scored) == evaluation_config.cv_folds
+{% else %}
+    assert len(fitted) == len(scored) == 1
+{% endif %}
     for fit_rows, validation_rows in zip(fitted, scored, strict=True):
         assert fit_rows and validation_rows
         assert not fit_rows & validation_rows

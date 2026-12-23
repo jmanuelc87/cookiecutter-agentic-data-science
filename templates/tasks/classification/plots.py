@@ -3,6 +3,9 @@
 Outputs contain aggregated values only, never single data rows.
 """
 
+{% if cookiecutter.data_type != "tabular" %}
+import shutil
+{% endif %}
 from pathlib import Path
 from typing import Any
 
@@ -22,9 +25,14 @@ from sklearn.metrics import (
     precision_recall_fscore_support,
 )
 
+{% if cookiecutter.data_type != "tabular" %}
+from . import samples
+{% endif %}
 from .brief import Brief
 from .evaluation import FittedModel, class_probabilities, predict_labels
+{% if cookiecutter.data_type == "tabular" %}
 from .features import feature_columns
+{% endif %}
 
 {% include "common/plot_helpers.py" %}
 
@@ -125,3 +133,8 @@ def error_analysis(model: FittedModel, test: pd.DataFrame, brief: Brief) -> dict
     ]
     error = pd.Series(labels != target.to_numpy(), index=test.index)
     return {"by_class": by_class, "by_segment": _segments(error, test, brief)}
+{% if cookiecutter.data_type != "tabular" %}
+
+
+{% include "data/media/examples.py" %}
+{% endif %}

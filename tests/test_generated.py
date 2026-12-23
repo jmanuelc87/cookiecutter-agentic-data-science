@@ -1,4 +1,4 @@
-"""Fast checks of all 72 option combinations. Nothing is installed."""
+"""Fast checks of all 25 combinations of data type, task and framework. Nothing is installed."""
 
 import ast
 import json
@@ -77,6 +77,13 @@ OPTION_FILES = {
         ),
     },
 }
+MEDIA = ("image", "text", "audio")
+# These files need two choices.
+MEDIA_FILES = {f"{MODULE}/samples.py"}
+MEDIA_NETWORK_FILES = {
+    *(f"{MODULE}/modeling/{name}.py" for name in ("encoder", "pretrained")),
+    *(f"tests/test_{name}.py" for name in ("encoder", "pretrained")),
+}
 # Words that may only appear if the option was chosen.
 OPTION_WORDS: dict[str | tuple[str, ...], str] = {
     "MIT": r"\bMIT License|\"MIT\"",
@@ -85,12 +92,20 @@ OPTION_WORDS: dict[str | tuple[str, ...], str] = {
     "classification": r"classif(?!iers = \[\"Private ::)|roc_|probabilit|confusion|decision_threshold|churn|log_loss",
     "regression": r"residual|r2_score|\br2\b|\bridge\b|next_month",
     "forecasting": r"forecast|horizon|\blag_|\bmase\b|\bwape\b|season|naive|backtest|time.?series(?!split)",
-    "anomaly_detection": r"anomal|isolation|z_score|z-score|alert|unusual|autoencoder|review_list",
+    "anomaly_detection": r"anomal|isolation|z_score|z-score|alert|unusual|review_list",
     "clustering": r"cluster|silhouette|k_means|k-means|kmeans|davies|group_size|group_profile|centers",
     # Several tasks share these words.
+    ("anomaly_detection", "clustering"): r"autoencoder",
     ("regression", "forecasting"): r"regressor|rmse",
     ("classification", "anomaly_detection"): r"average_precision|threshold",
     ("classification", "regression"): r"TabularEstimator|baseline_dummy|tenure",
+    "tabular": r"\btabular|fictional customer|demo_customer|\bpayments?\b",
+    "image": r"torchvision|pillow|\bPIL\b|pixel|\bexif|\bcamera",
+    "text": r"tf-?idf|vocabular|tokeniz|\bopinion|unicode_form",
+    "audio": r"soundfile|torchaudio|spectrogram|\bmel_|\bmono\b|waveform|microphone|\bhertz",
+    MEDIA: r"manifest|sample_id|samples\.py|validation_split|baseline_simple|languages|recording_cond",
+    # Only networks on images, text and audio can start from a pretrained model.
+    "media network": r"fetch.model|transformers|safetensors|hugging|(?<!ipynb_)checkpoint|AGENT:EXTEND augmentation",
     "pytorch": r"torch|cuda|\bmps\b|lightning\.ai|\bgpu-|neural|network\.py",
     "mlflow": r"mlflow",
     "wandb": r"wandb|w&b|weights & biases",
@@ -109,7 +124,10 @@ def generated(
 ) -> tuple[Path, set[str]]:
     """A generated project and its chosen options."""
     project = generate_project(tmp_path_factory.mktemp("generated"), **request.param)
-    return project, set(request.param.values()) - {"none"}
+    chosen = set(request.param.values()) - {"none"}
+    if chosen & {*MEDIA} and "pytorch" in chosen:
+        chosen.add("media network")
+    return project, chosen
 
 
 def files(project: Path) -> list[Path]:
@@ -119,6 +137,10 @@ def files(project: Path) -> list[Path]:
 def test_files(generated: tuple[Path, set[str]]) -> None:
     project, chosen = generated
     expected = COMMON_FILES.union(*(OPTION_FILES.get(option, set()) for option in chosen))
+    if chosen & {*MEDIA}:
+        expected |= MEDIA_FILES
+    if "media network" in chosen:
+        expected |= MEDIA_NETWORK_FILES
     assert {path.relative_to(project).as_posix() for path in files(project)} == expected
     assert not [path for path in project.rglob("*") if path.is_dir() and not any(path.iterdir())]
 
@@ -179,6 +201,15 @@ def test_dependencies_match_the_options(generated: tuple[Path, set[str]]) -> Non
     assert ("mlflow" in names, "wandb" in names) == ("mlflow" in chosen, "wandb" in chosen)
     assert any(text.startswith("dvc") for text in groups["dev"]) == ("dvc" in chosen)
     assert content["project"]["requires-python"] == "==3.12.*"
+    # uv fails if a source is given for a package that the project does not use.
+    extra = {"image": "torchvision", "audio": "torchaudio"}
+    torch = {"torch"} | {package for option, package in extra.items() if option in chosen}
+    sources = set(content["tool"]["uv"].get("sources", {}))
+    assert sources == (torch if "pytorch" in chosen else set())
+    for group in {"cpu", "gpu"} & set(groups):
+        assert {text.split("==")[0] for text in groups[group]} == torch
+    assert ("pillow" in names, "soundfile" in names) == ("image" in chosen, "audio" in chosen)
+    assert ("transformers" in names) == ("media network" in chosen)
 
 
 def test_make_commands(generated: tuple[Path, set[str]]) -> None:
@@ -188,6 +219,8 @@ def test_make_commands(generated: tuple[Path, set[str]]) -> None:
         expected |= {"docs", "docs-serve"}
     if "pytorch" in chosen:
         expected |= {"setup-gpu", "gpu-check"}
+    if "media network" in chosen:
+        expected.add("fetch-model")
     output = subprocess.run(["make"], cwd=project, capture_output=True, text=True, check=True)
     assert {line.split()[0] for line in output.stdout.splitlines()} == expected
     makefile = (project / "Makefile").read_text(encoding="utf-8")
@@ -211,7 +244,7 @@ def test_extension_points_match_customize(generated: tuple[Path, set[str]]) -> N
     sections = re.split(r"^## `([a-z-]+)`$", customize, flags=re.MULTILINE)
     described: dict[str, Any] = dict(zip(sections[1::2], sections[2::2], strict=True))
     assert sorted(marked) == sorted(described)
-    assert len(described) == (9 if "clustering" in chosen else 8)
+    assert len(described) == 8 + ("clustering" in chosen) + ("media network" in chosen)
     for text in described.values():
         for part in ("Goal", "Files", "Constraints", "Done when"):
             assert f"- **{part}:**" in text

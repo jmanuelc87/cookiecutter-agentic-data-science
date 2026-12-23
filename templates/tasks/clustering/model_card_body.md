@@ -1,7 +1,13 @@
 ## Model
 
+{% if cookiecutter.data_type == "tabular" %}
 K-means on scaled features. Cross-validation on the training data chooses the number of groups within the
 range in `project_brief.yaml`. Rows belong to the nearest group center.
+{% else %}
+K-means on {{ "reduced TF-IDF values" if cookiecutter.framework == "sklearn" else "the values that a small neural network calculates for each sample" }}. A validation
+split of the training data chooses the number of groups within the range in `project_brief.yaml`. Samples
+belong to the nearest group center.
+{% endif %}
 
 ## Results
 

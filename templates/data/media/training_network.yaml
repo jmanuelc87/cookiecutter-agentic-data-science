@@ -1,0 +1,44 @@
+# scratch trains a small network. pretrained starts from a Hugging Face model, after a person approved it
+# and ran make fetch-model. README.md explains how to choose one.
+model:
+  source: scratch
+  pretrained:
+    model_id: null
+    # The full commit hash, never a name that can move, such as main.
+    revision: null
+{% if cookiecutter.task in ["classification", "regression"] %}
+    # head trains only a new output layer. fine_tune changes the whole model with learning_rate.
+    mode: head
+    learning_rate: 0.00002
+{% else %}
+    # Only head is possible, because without a target there is nothing to fine-tune the model for.
+    mode: head
+{% endif %}
+
+training:
+  # Extra processes that load data. 0 works everywhere; more can be faster on a GPU machine.
+  num_workers: 0
+  # Only used on CUDA.
+  mixed_precision: true
+  # Continue an interrupted run with the same settings and data.
+  resume: true
+
+# Random changes of training samples only.
+augmentation:
+  # AGENT:EXTEND augmentation
+{% if cookiecutter.data_type == "image" %}
+  # Flips, rotations and color changes can change the meaning, for example of digits, text or medical
+  # images. Ask the user before you add them to `augment` in encoder.py.
+  # Largest shift as a share of the image size, and strength of the noise.
+  shift: 0.06
+  noise: 0.02
+{% elif cookiecutter.data_type == "text" %}
+  # Replacing words or translating can change the meaning. Ask the user before you add this to
+  # `augment` in encoder.py. Share of the words that are hidden:
+  word_dropout: 0.1
+{% else %}
+  # Changing speed or pitch can change the meaning, for example of a tone or a voice. Ask the user before
+  # you add this to `augment` in encoder.py. Change of the volume, and strength of the noise:
+  gain_db: 3.0
+  noise_db: 1.0
+{% endif %}

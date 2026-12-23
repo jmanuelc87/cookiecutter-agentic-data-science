@@ -16,6 +16,14 @@
 {% endif %}
 !/data/**/.gitignore
 !/data/**/.gitkeep
+{% if cookiecutter.data_type != "tabular" %}
+
+# Samples, preprocessed samples and copies of samples must never be committed
+/data/raw/files/
+/data/raw/scoring/
+/data/interim/cache/
+/reports/examples/
+{% endif %}
 
 # Models: same idea
 /models/*
