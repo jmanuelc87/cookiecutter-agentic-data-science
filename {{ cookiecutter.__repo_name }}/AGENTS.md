@@ -1,0 +1,100 @@
+# {{ cookiecutter.project_name }}: instructions for agents
+
+{{ cookiecutter.description }}
+
+Tabular {{ cookiecutter.task }} with {% if cookiecutter.framework == "pytorch" %}PyTorch{% else %}scikit-learn{% endif %}, {% if cookiecutter.tracking == "mlflow" %}MLflow{% else %}Weights & Biases (W&B){% endif %}{% if cookiecutter.data_versioning == "dvc" %}, DVC{% endif %}{% if cookiecutter.docs == "mkdocs" %}, MkDocs{% endif %} and uv.
+
+## Workflow
+
+1. Read `project_brief.yaml`. If `status` is `demo`, ask the user for the missing facts and write them
+   there, then set `status: ready`. Never invent the target, metric or split strategy.
+2. Complete the tasks in `CUSTOMIZE.md`, one at a time.
+3. Run `make check` after each task and `make pipeline` at the end.{% if cookiecutter.docs == "mkdocs" %} Then run `make docs`.{% endif %}
+
+4. Report the results against the baseline from `reports/run.json`, with your assumptions and the
+   limitations.
+
+## Commands
+
+| Command | Purpose |
+|---|---|
+| `make setup` | install the locked dependencies |
+{% if cookiecutter.framework == "pytorch" %}
+| `make setup-gpu` | install the CUDA build of PyTorch instead, on Lightning.ai |
+| `make gpu-check` | show the GPU setup and run one training step on CUDA |
+{% endif %}
+| `make data`, `make features` | validate raw data; build features and split |
+| `make train` | choose a model with cross-validation and train it |
+| `make evaluate` | score the model and the baselines on the test set |
+| `make pipeline` | everything from data to evaluate |
+| `make predict` | score the rows in `data.scoring_path` |
+| `make lint`, `make typecheck`, `make test` | single checks |
+| `make check` | all three checks |
+{% if cookiecutter.docs == "mkdocs" %}
+| `make docs`, `make docs-serve` | strict build and local preview of the site |
+{% endif %}
+| `make promote` | **people only** |
+
+{% if cookiecutter.data_versioning == "dvc" %}
+`dvc.yaml` is the only definition of the pipeline. DVC skips unchanged steps, so they create no new
+tracking run. Repeat them with `make pipeline FORCE=1`.
+{% else %}
+The Makefile defines the pipeline and skips steps whose inputs did not change, so they create no new
+tracking run. Repeat them with `make -B pipeline`.
+{% endif %}
+
+To fix style, run `uv run --no-sync ruff check --fix .` and `uv run --no-sync ruff format .`.
+
+## Structure
+
+| Path | Content |
+|---|---|
+| `project_brief.yaml` | facts about the project; ask the user |
+| `configs/training.yaml` | data paths, candidate models, seed |
+| `configs/evaluation.yaml` | **protected** split and evaluation settings |
+| `{{ cookiecutter.__module_name }}/dataset.py` | loading, `SCHEMA`, synthetic data |
+| `{{ cookiecutter.__module_name }}/features.py` | features and preprocessing for train and predict |
+| `{{ cookiecutter.__module_name }}/evaluation.py` | **protected** splits, leakage checks, metrics, baselines |
+| `{{ cookiecutter.__module_name }}/modeling/` | model, training and prediction |
+| `{{ cookiecutter.__module_name }}/plots.py` | figures and error analysis |
+| `{{ cookiecutter.__module_name }}/tracking.py` | the only module that imports {% if cookiecutter.tracking == "mlflow" %}`mlflow`{% else %}`wandb`{% endif %} |
+| `tests/test_guardrails.py` | **protected** leakage, test set and baseline tests |
+| `reports/run.json` | complete record of the last evaluated run |
+| `notebooks/` | exploration only, named like `1.0-abc-initial-exploration.ipynb` |
+
+## Rules
+
+- Do not change the split, metric, threshold or guardrail tests without explicit user approval.
+- Do not weaken or skip a test to make it pass.
+- Do not read or print sensitive raw data. Use `SCHEMA`, the data dictionary and
+  `make_synthetic_data`.
+- Never edit `data/raw`. Never commit data, models or secrets.
+- Choose models with cross-validation on training data. Only the evaluate step reads the test set.
+- Put anything learned from several rows in `build_preprocessor`, never in `build_features`.
+- Move code that notebooks share into the package.
+- When behavior changes, update docstrings, `references/data-dictionary.md` and
+  `reports/model-card.md`. Do not type metrics into documentation; refer to the generated results.
+  Never include real data rows.
+- New dependencies go in `pyproject.toml`; then run `{% if cookiecutter.framework == "pytorch" %}make setup` (or `make setup-gpu` on a GPU machine){% else %}make setup`{% endif %}.
+{% if cookiecutter.framework == "pytorch" %}
+- Run commands through Make. A plain `uv run` or `uv sync` can replace the GPU build of PyTorch.
+- Do not change the PyTorch version or the CUDA index separately; see `README.md`.
+{% endif %}
+
+Ask for explicit user approval before you:
+
+- run `make promote`
+{% if cookiecutter.tracking == "wandb" %}
+- turn on W&B online mode or run `wandb sync`
+{% else %}
+- set `MLFLOW_TRACKING_URI` to another machine
+{% endif %}
+{% if cookiecutter.data_versioning == "dvc" %}
+- add or push to a DVC remote
+{% endif %}
+{% if cookiecutter.framework == "pytorch" %}
+- start or stop a cloud GPU, or copy data to one
+{% endif %}
+{% if cookiecutter.docs == "mkdocs" %}
+- publish the documentation
+{% endif %}

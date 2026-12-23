@@ -1,0 +1,113 @@
+[project]
+name = "{{ cookiecutter.__repo_name }}"
+version = "0.1.0"
+description = "{{ cookiecutter.__description_quoted }}"
+readme = "README.md"
+authors = [{ name = "{{ cookiecutter.__author_name_quoted }}" }]
+requires-python = "=={{ cookiecutter.python_version }}.*"
+dependencies = [
+  "joblib>=1.5",
+  "matplotlib>=3.10",
+{% if cookiecutter.tracking == "mlflow" %}
+  "mlflow>=3.10,<4",
+{% endif %}
+  "numpy>=2.3",
+  "pandas>=3.0,<4",
+  "pydantic>=2.12,<3",
+  "python-dotenv>=1.1",
+  "pyyaml>=6.0",
+  "scikit-learn>=1.10,<2",
+{% if cookiecutter.tracking == "wandb" %}
+  "wandb>=0.24,<1",
+{% endif %}
+]
+
+[dependency-groups]
+dev = [
+{% if cookiecutter.data_versioning == "dvc" %}
+  "dvc>=3.66,<4",
+{% endif %}
+  "mypy>=2.0",
+  "pandas-stubs>=3.0",
+  "pytest>=9.0",
+  "ruff>=0.15",
+  "types-pyyaml>=6.0",
+]
+{% if cookiecutter.docs == "mkdocs" %}
+# MkDocs 2 removes the plugin system, so stay below it.
+docs = [
+  "mkdocs>=1.6,<2",
+  "mkdocstrings[python]>=1.0,<2",
+  "pymdown-extensions>=10.16",
+]
+{% endif %}
+{% if cookiecutter.framework == "pytorch" %}
+# The CPU and GPU builds are the same PyTorch version from different indexes.
+# Change the version in both groups, and the CUDA index below, at the same time.
+cpu = ["torch=={{ cookiecutter._torch_version }}"]
+gpu = ["torch=={{ cookiecutter._torch_version }}"]
+{% endif %}
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["{{ cookiecutter.__module_name }}"]
+
+[tool.uv]
+default-groups = ["dev"{% if cookiecutter.docs == "mkdocs" %}, "docs"{% endif %}{% if cookiecutter.framework == "pytorch" %}, "cpu"{% endif %}]
+{% if cookiecutter.framework == "pytorch" %}
+conflicts = [[{ group = "cpu" }, { group = "gpu" }]]
+{% endif %}
+environments = [
+  "sys_platform == 'darwin' and platform_machine == 'arm64'",
+  "sys_platform == 'linux' and platform_machine == 'x86_64'",
+]
+{% if cookiecutter.framework == "pytorch" %}
+
+[tool.uv.sources]
+torch = [
+  { index = "pytorch-cpu", group = "cpu", marker = "sys_platform == 'linux'" },
+  { index = "pytorch-{{ cookiecutter._cuda_index }}", group = "gpu", marker = "sys_platform == 'linux'" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-{{ cookiecutter._cuda_index }}"
+url = "https://download.pytorch.org/whl/{{ cookiecutter._cuda_index }}"
+explicit = true
+{% endif %}
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["B", "D", "E", "F", "I", "N", "PTH", "RUF", "SIM", "UP", "W"]
+# RUF001-RUF003 would reject accents and typographic quotes in normal text.
+ignore = ["E402", "E501", "RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D"]
+"notebooks/**" = ["D"]
+
+[tool.mypy]
+files = ["{{ cookiecutter.__module_name }}", "tests"]
+disallow_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+
+[[tool.mypy.overrides]]
+module = ["joblib.*", "sklearn.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"

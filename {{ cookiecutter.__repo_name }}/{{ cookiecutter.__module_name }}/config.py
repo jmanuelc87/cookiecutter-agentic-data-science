@@ -1,0 +1,224 @@
+"""Typed settings, project paths and environment loading."""
+
+import json
+import logging
+from dataclasses import dataclass
+from pathlib import Path
+{% if cookiecutter.framework == "pytorch" %}
+from typing import Any, Literal
+{% else %}
+from typing import Any
+{% endif %}
+
+import yaml
+from dotenv import load_dotenv
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
+# Real environment variables win over values in .env.
+load_dotenv(PROJECT_ROOT / ".env", override=False)
+
+
+class StrictModel(BaseModel):
+    """Base for all settings: unknown keys are errors, values are immutable."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class DataConfig(StrictModel):
+    """Locations of the input files, relative to the project root."""
+
+    raw_path: str
+    scoring_path: str
+
+    @field_validator("raw_path", "scoring_path")
+    @classmethod
+    def _inside_data_folder(cls, value: str) -> str:
+        path = Path(value)
+        if path.is_absolute() or ".." in path.parts or path.parts[:1] != ("data",):
+            raise ValueError("must be a relative path inside data/")
+        return value
+
+
+class CandidateConfig(StrictModel):
+    """One model that takes part in cross-validated model selection."""
+
+    name: str
+    kind: str
+    params: dict[str, Any] = Field(default_factory=dict)
+
+
+class TrainingConfig(StrictModel):
+    """Contents of `configs/training.yaml`."""
+
+    seed: int = Field(ge=0)
+    data: DataConfig
+    candidates: list[CandidateConfig] = Field(min_length=1)
+{% if cookiecutter.framework == "pytorch" %}
+    device: Literal["auto", "cpu", "mps", "cuda"] = "auto"
+{% endif %}
+    register_candidate: bool = True
+
+    @field_validator("candidates")
+    @classmethod
+    def _unique_names(cls, value: list[CandidateConfig]) -> list[CandidateConfig]:
+        if len({candidate.name for candidate in value}) != len(value):
+            raise ValueError("candidate names must be unique")
+        return value
+
+
+class EvaluationConfig(StrictModel):
+    """Contents of `configs/evaluation.yaml`, which is protected."""
+
+    split_seed: int = Field(ge=0)
+    test_size: float = Field(gt=0, lt=1)
+    cv_folds: int = Field(ge=2)
+{% if cookiecutter.task == "classification" %}
+    decision_threshold: float = Field(gt=0, lt=1)
+{% endif %}
+
+
+@dataclass(frozen=True)
+class Paths:
+    """Every file the pipeline reads or writes, derived from one root folder."""
+
+    root: Path = PROJECT_ROOT
+
+    @property
+    def brief(self) -> Path:
+        """Project brief."""
+        return self.root / "project_brief.yaml"
+
+    @property
+    def training_config(self) -> Path:
+        """Training settings."""
+        return self.root / "configs" / "training.yaml"
+
+    @property
+    def evaluation_config(self) -> Path:
+        """Evaluation settings."""
+        return self.root / "configs" / "evaluation.yaml"
+
+    @property
+    def dataset(self) -> Path:
+        """Validated dataset."""
+        return self.root / "data" / "interim" / "dataset.csv"
+
+    @property
+    def train(self) -> Path:
+        """Training rows with features."""
+        return self.root / "data" / "processed" / "train.csv"
+
+    @property
+    def test(self) -> Path:
+        """Test rows with features. Only the evaluate step reads this file."""
+        return self.root / "data" / "processed" / "test.csv"
+
+    @property
+    def predictions(self) -> Path:
+        """Default output of the predict step."""
+        return self.root / "data" / "processed" / "predictions.csv"
+
+    @property
+    def model(self) -> Path:
+        """Folder with the trained model and its preprocessing."""
+        return self.root / "models" / "model"
+
+    @property
+    def reports(self) -> Path:
+        """Reports folder."""
+        return self.root / "reports"
+
+    @property
+    def figures(self) -> Path:
+        """Figures folder."""
+        return self.reports / "figures"
+
+    @property
+    def training_record(self) -> Path:
+        """What the train step did, used by the evaluate step."""
+        return self.reports / "training.json"
+
+    @property
+    def metrics(self) -> Path:
+        """Test metrics as plain numbers."""
+        return self.reports / "metrics.json"
+
+    @property
+    def error_analysis(self) -> Path:
+        """Errors aggregated by segment."""
+        return self.reports / "error_analysis.json"
+
+    @property
+    def run_record(self) -> Path:
+        """Complete record of the last evaluated run."""
+        return self.reports / "run.json"
+
+
+def load_yaml(path: Path) -> dict[str, Any]:
+    """Read a YAML file whose top level is a mapping.
+
+    Args:
+        path: File to read.
+
+    Returns:
+        The parsed mapping.
+    """
+    content = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(content, dict):
+        raise ValueError(f"{path.name} must contain a YAML mapping")
+    return content
+
+
+def load_training_config(paths: Paths) -> TrainingConfig:
+    """Load and validate `configs/training.yaml`.
+
+    Args:
+        paths: Project paths.
+
+    Returns:
+        The training settings.
+    """
+    return TrainingConfig.model_validate(load_yaml(paths.training_config))
+
+
+def load_evaluation_config(paths: Paths) -> EvaluationConfig:
+    """Load and validate `configs/evaluation.yaml`.
+
+    Args:
+        paths: Project paths.
+
+    Returns:
+        The evaluation settings.
+    """
+    return EvaluationConfig.model_validate(load_yaml(paths.evaluation_config))
+
+
+def write_json(path: Path, content: Any) -> None:
+    """Write strict, readable JSON, creating the folder if needed.
+
+    Args:
+        path: File to write.
+        content: JSON-serializable content without NaN or infinity.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(content, indent=2, ensure_ascii=False, allow_nan=False)
+    path.write_text(text + "\n", encoding="utf-8")
+
+
+def read_json(path: Path) -> Any:
+    """Read a JSON file.
+
+    Args:
+        path: File to read.
+
+    Returns:
+        The parsed content.
+    """
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def setup_logging() -> None:
+    """Configure readable log output for the command-line entry points."""
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")

@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: {% raw %}${{ github.workflow }}-${{ github.ref }}{% endraw %}
+
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+{% if cookiecutter.framework == "pytorch" %}
+      # Installs the CPU build of PyTorch.
+{% endif %}
+      - run: make setup
+      # The tests use synthetic data, so CI never needs the real data.
+      - run: make check
+{% if cookiecutter.docs == "mkdocs" %}
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      # The site needs only its own dependency group.
+      - run: uv sync --only-group docs
+      - run: make docs
+{% endif %}

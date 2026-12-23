@@ -1,0 +1,49 @@
+# Training settings. Safe to edit.
+seed: 42
+
+data:
+  raw_path: data/raw/demo.csv
+  scoring_path: data/raw/demo_scoring.csv
+
+# Cross-validation on the training data picks the best candidate.
+{% if cookiecutter.framework == "sklearn" %}
+candidates:
+{% if cookiecutter.task == "classification" %}
+  - name: logistic_regression
+    kind: logistic_regression
+    params:
+      alpha: 1.0
+{% else %}
+  - name: ridge
+    kind: ridge
+    params:
+      alpha: 1.0
+{% endif %}
+  - name: gradient_boosting
+    kind: gradient_boosting
+    params:
+      learning_rate: 0.05
+      max_iter: 100
+      max_leaf_nodes: 8
+
+{% else %}
+candidates:
+  - name: small_network
+    kind: mlp
+    params:
+      hidden_sizes: [32]
+      dropout: 0.1
+      learning_rate: 0.01
+  - name: medium_network
+    kind: mlp
+    params:
+      hidden_sizes: [64, 32]
+      dropout: 0.2
+      learning_rate: 0.005
+
+# auto uses CUDA, then MPS, then CPU. Set cpu, mps or cuda to force one.
+device: auto
+
+{% endif %}
+# Register the trained model as "candidate" in the tracking tool.
+register_candidate: true

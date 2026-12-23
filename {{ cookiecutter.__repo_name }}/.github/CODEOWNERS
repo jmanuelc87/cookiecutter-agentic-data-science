@@ -1,0 +1,6 @@
+/.github/CODEOWNERS {{ cookiecutter.github_owner }}
+/.github/workflows/ci.yml {{ cookiecutter.github_owner }}
+/configs/evaluation.yaml {{ cookiecutter.github_owner }}
+/project_brief.yaml {{ cookiecutter.github_owner }}
+/tests/test_guardrails.py {{ cookiecutter.github_owner }}
+/{{ cookiecutter.__module_name }}/evaluation.py {{ cookiecutter.github_owner }}

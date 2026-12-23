@@ -1,0 +1,111 @@
+{
+  "project_name": "My Data Science Project",
+  "description": "A tabular machine learning project.",
+  "author_name": "Your Name",
+  "github_owner": "",
+  "python_version": [
+    "3.12",
+    "3.13",
+    "3.14"
+  ],
+  "task": [
+    "classification",
+    "regression"
+  ],
+  "framework": [
+    "sklearn",
+    "pytorch"
+  ],
+  "tracking": [
+    "mlflow",
+    "wandb"
+  ],
+  "data_versioning": [
+    "dvc",
+    "none"
+  ],
+  "docs": [
+    "mkdocs",
+    "none"
+  ],
+  "__repo_name": "{{ cookiecutter.project_name | slugify }}",
+  "__module_name": "{{ cookiecutter.project_name | slugify(separator='_') }}",
+  "__project_name_quoted": "{{ cookiecutter.project_name | replace('\\\\', '\\\\\\\\') | replace('\"', '\\\\\"') }}",
+  "__description_quoted": "{{ cookiecutter.description | replace('\\\\', '\\\\\\\\') | replace('\"', '\\\\\"') }}",
+  "__author_name_quoted": "{{ cookiecutter.author_name | replace('\\\\', '\\\\\\\\') | replace('\"', '\\\\\"') }}",
+  "_template_version": "1.0.0",
+  "_torch_version": "2.14.1",
+  "_cuda_index": "cu132",
+  "_reserved_module_names": [
+    "configs",
+    "conftest",
+    "data",
+    "docs",
+    "dotenv",
+    "dvc",
+    "hatchling",
+    "joblib",
+    "matplotlib",
+    "mkdocs",
+    "mkdocstrings",
+    "mlflow",
+    "models",
+    "mypy",
+    "notebooks",
+    "numpy",
+    "pandas",
+    "pandas_stubs",
+    "pydantic",
+    "pymdown_extensions",
+    "pytest",
+    "python_dotenv",
+    "pyyaml",
+    "references",
+    "reports",
+    "ruff",
+    "scikit_learn",
+    "site",
+    "sklearn",
+    "tests",
+    "torch",
+    "types_pyyaml",
+    "wandb",
+    "yaml"
+  ],
+  "_jinja2_env_vars": {
+    "trim_blocks": true,
+    "lstrip_blocks": true
+  },
+  "__prompts__": {
+    "project_name": "Project name, in plain words (folder and package names are derived from it)",
+    "description": "One-sentence description of the project",
+    "author_name": "Author: a person or a team",
+    "github_owner": "GitHub code owner of the protected files, as @user or @org/team (empty for none)",
+    "python_version": "Python version",
+    "task": {
+      "__prompt__": "What does the model predict?",
+      "classification": "Classification: a category",
+      "regression": "Regression: a number"
+    },
+    "framework": {
+      "__prompt__": "Modeling framework",
+      "sklearn": "scikit-learn: simple models, the best start for tabular data",
+      "pytorch": "PyTorch: a small neural network, with optional GPU"
+    },
+    "tracking": {
+      "__prompt__": "Experiment tracking",
+      "mlflow": "MLflow: local, no account needed",
+      "wandb": "Weights & Biases: offline by default, account needed to share runs"
+    },
+    "data_versioning": {
+      "__prompt__": "Data versioning and pipeline execution",
+      "dvc": "DVC: versioned data and cached pipeline steps",
+      "none": "None: Make runs the pipeline"
+    },
+    "docs": {
+      "__prompt__": "Documentation site",
+      "mkdocs": "MkDocs: site with API reference and results",
+      "none": "None: only Markdown files"
+    }
+  }
+}

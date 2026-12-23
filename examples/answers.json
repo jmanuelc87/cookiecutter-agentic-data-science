@@ -1,0 +1,12 @@
+{
+  "project_name": "Customer Churn",
+  "description": "Predict which customers are about to cancel their subscription.",
+  "author_name": "Data Science Team",
+  "github_owner": "",
+  "python_version": "3.12",
+  "task": "classification",
+  "framework": "sklearn",
+  "tracking": "mlflow",
+  "data_versioning": "dvc",
+  "docs": "mkdocs"
+}

@@ -1,0 +1,60 @@
+# Facts that an agent needs but cannot guess. Ask the user; never invent them.
+# `make check` validates this file.
+#
+# demo:  describes the synthetic dataset
+# ready: describes the real project; no demo value may remain
+status: demo
+
+{% if cookiecutter.task == "classification" %}
+business_problem: "DEMO: customers of a fictional subscription service cancel their plan."
+decision_supported: "DEMO: which customers receive a retention offer each month."
+
+target_column: demo_churned
+{% else %}
+business_problem: "DEMO: a fictional subscription service cannot plan its monthly revenue."
+decision_supported: "DEMO: how much revenue to expect from each customer next month."
+
+target_column: demo_next_month_spend
+{% endif %}
+# Columns that together identify one row. They are never used as features.
+id_columns: [demo_customer_id]
+prediction_time: "DEMO: on the first day of each month."
+# Columns that are filled in only after the prediction is made.
+{% if cookiecutter.task == "classification" %}
+unavailable_at_prediction: [demo_cancel_reason]
+{% else %}
+unavailable_at_prediction: [demo_next_month_items]
+{% endif %}
+
+{% if cookiecutter.task == "classification" %}
+# roc_auc, average_precision, f1, accuracy, balanced_accuracy or log_loss
+primary_metric: roc_auc
+# Minimum acceptable test score. For log_loss this is the maximum acceptable value.
+minimum_score: 0.7
+{% else %}
+# r2, mae or rmse
+primary_metric: r2
+# Minimum acceptable test score. For mae and rmse this is the maximum acceptable error.
+minimum_score: 0.6
+{% endif %}
+
+split:
+  # random: rows are independent
+  # group:  rows of the same group stay together, for example several per customer
+  # time:   train on the past, test on the future
+  strategy: random
+  # The group or time column. Leave empty for random.
+  column: null
+
+# synthetic (demo only), public, internal, confidential or restricted
+data_sensitivity: synthetic
+
+external_services:
+  # May data rows be sent to external services?
+  data_allowed: false
+  # May parameters, metrics, plots and models be sent to external services?
+  run_data_allowed: false
+  # May data and code be copied to a cloud GPU machine?
+  cloud_gpu_allowed: false
+
+other_constraints: []

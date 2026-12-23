@@ -1,0 +1,45 @@
+# Secrets
+.env
+{% if cookiecutter.data_versioning == "dvc" %}
+.dvc/config.local
+{% endif %}
+
+{% if cookiecutter.data_versioning == "dvc" %}
+# Data: keep folders and DVC pointers, never the content
+{% else %}
+# Data: keep folders, never the content
+{% endif %}
+/data/*/*
+!/data/**/
+{% if cookiecutter.data_versioning == "dvc" %}
+!/data/**/*.dvc
+{% endif %}
+!/data/**/.gitignore
+!/data/**/.gitkeep
+
+# Models: same idea
+/models/*
+{% if cookiecutter.data_versioning == "dvc" %}
+!/models/*.dvc
+{% endif %}
+!/models/.gitignore
+!/models/.gitkeep
+
+# Tracking files
+/.tracking/
+{% if cookiecutter.docs == "mkdocs" %}
+
+# Documentation output
+/site/
+/docs/generated/
+{% endif %}
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.DS_Store

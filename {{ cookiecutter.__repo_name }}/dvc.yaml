@@ -1,0 +1,123 @@
+# The only definition of the pipeline. Run it with `make pipeline`.
+vars:
+  - configs/training.yaml
+
+stages:
+  # Writes the synthetic dataset. Delete this stage when you use real data.
+  demo_data:
+    cmd: python -m {{ cookiecutter.__module_name }}.dataset demo
+    deps:
+      - {{ cookiecutter.__module_name }}/dataset.py
+      - project_brief.yaml
+    outs:
+      - data/raw/demo.csv
+      - data/raw/demo_scoring.csv
+
+  data:
+    cmd: python -m {{ cookiecutter.__module_name }}.dataset validate
+    deps:
+      - ${data.raw_path}
+      - {{ cookiecutter.__module_name }}/brief.py
+      - {{ cookiecutter.__module_name }}/config.py
+      - {{ cookiecutter.__module_name }}/dataset.py
+      - project_brief.yaml
+    params:
+      - configs/training.yaml:
+          - data
+    outs:
+      - data/interim/dataset.csv
+
+  features:
+    cmd: python -m {{ cookiecutter.__module_name }}.features
+    deps:
+      - {{ cookiecutter.__module_name }}/brief.py
+      - {{ cookiecutter.__module_name }}/config.py
+      - {{ cookiecutter.__module_name }}/evaluation.py
+      - {{ cookiecutter.__module_name }}/features.py
+      - data/interim/dataset.csv
+      - project_brief.yaml
+    params:
+      - configs/evaluation.yaml:
+    outs:
+      - data/processed/test.csv
+      - data/processed/train.csv
+
+  train:
+    cmd: python -m {{ cookiecutter.__module_name }}.modeling.train
+    deps:
+      - ${data.raw_path}
+      - {{ cookiecutter.__module_name }}/brief.py
+      - {{ cookiecutter.__module_name }}/config.py
+      - {{ cookiecutter.__module_name }}/dataset.py
+      - {{ cookiecutter.__module_name }}/evaluation.py
+      - {{ cookiecutter.__module_name }}/features.py
+      - {{ cookiecutter.__module_name }}/modeling/model.py
+{% if cookiecutter.framework == "pytorch" %}
+      - {{ cookiecutter.__module_name }}/modeling/network.py
+{% endif %}
+      - {{ cookiecutter.__module_name }}/modeling/train.py
+      - {{ cookiecutter.__module_name }}/tracking.py
+      - data/processed/train.csv
+      - project_brief.yaml
+    params:
+      - configs/evaluation.yaml:
+      - configs/training.yaml:
+    outs:
+      - models/model
+      - reports/training.json:
+          cache: false
+
+  evaluate:
+    cmd: python -m {{ cookiecutter.__module_name }}.evaluation
+    deps:
+      - {{ cookiecutter.__module_name }}/brief.py
+      - {{ cookiecutter.__module_name }}/config.py
+      - {{ cookiecutter.__module_name }}/evaluation.py
+      - {{ cookiecutter.__module_name }}/features.py
+      - {{ cookiecutter.__module_name }}/modeling/model.py
+{% if cookiecutter.framework == "pytorch" %}
+      - {{ cookiecutter.__module_name }}/modeling/network.py
+{% endif %}
+      - {{ cookiecutter.__module_name }}/plots.py
+      - {{ cookiecutter.__module_name }}/tracking.py
+      - data/processed/test.csv
+      - data/processed/train.csv
+      - models/model
+      - project_brief.yaml
+      - reports/training.json
+    params:
+      - configs/evaluation.yaml:
+      - configs/training.yaml:
+    outs:
+      - reports/error_analysis.json:
+          cache: false
+      - reports/figures:
+          cache: false
+          persist: true
+      - reports/run.json:
+          cache: false
+    metrics:
+      - reports/metrics.json:
+          cache: false
+
+  predict:
+    cmd: python -m {{ cookiecutter.__module_name }}.modeling.predict
+    deps:
+      - ${data.scoring_path}
+      - {{ cookiecutter.__module_name }}/brief.py
+      - {{ cookiecutter.__module_name }}/config.py
+      - {{ cookiecutter.__module_name }}/dataset.py
+      - {{ cookiecutter.__module_name }}/evaluation.py
+      - {{ cookiecutter.__module_name }}/features.py
+      - {{ cookiecutter.__module_name }}/modeling/model.py
+{% if cookiecutter.framework == "pytorch" %}
+      - {{ cookiecutter.__module_name }}/modeling/network.py
+{% endif %}
+      - {{ cookiecutter.__module_name }}/modeling/predict.py
+      - models/model
+      - project_brief.yaml
+    params:
+      - configs/training.yaml:
+          - data
+    outs:
+      - data/processed/predictions.csv

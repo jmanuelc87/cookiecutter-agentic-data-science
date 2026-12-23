@@ -1,0 +1,9 @@
+# PROTECTED: do not change without explicit approval from the project owner.
+# The metric, minimum score and split strategy are in project_brief.yaml.
+split_seed: 2024
+test_size: 0.2
+cv_folds: 5
+{% if cookiecutter.task == "classification" %}
+# Probability from which a row is assigned to the second class (binary targets).
+decision_threshold: 0.5
+{% endif %}

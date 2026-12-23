@@ -1,0 +1,150 @@
+# {{ cookiecutter.project_name }}
+
+{{ cookiecutter.description }}
+
+## Start
+
+You need [uv](https://docs.astral.sh/uv/), Git and Make, on macOS with Apple Silicon or Linux x86_64.
+
+```bash
+make setup      # install the dependencies
+make check      # lint, type check and test
+make pipeline   # validate data, build features, train and evaluate
+```
+
+A new project runs on a small synthetic dataset, so this needs no accounts, servers or real data. The
+results are in `reports/run.json` and `reports/figures/`. Run `make` to list all commands.
+
+Commit `uv.lock` after the first setup, so everyone uses the same versions.
+
+## Make it yours
+
+Fill in `project_brief.yaml`, then work through `CUSTOMIZE.md`. Agents follow `AGENTS.md`.
+
+## Structure
+
+```text
+configs/          training settings; evaluation settings (protected)
+data/             raw, external, interim and processed data; not in Git
+{% if cookiecutter.docs == "mkdocs" %}
+docs/             documentation site
+{% endif %}
+models/           trained model; not in Git
+notebooks/        exploration, named like 1.0-abc-initial-exploration.ipynb
+references/       data dictionary
+reports/          results, figures and model card
+tests/            tests, all with synthetic data
+{{ cookiecutter.__module_name }}/  source code
+```
+
+The layout and conventions follow
+[Cookiecutter Data Science](https://cookiecutter-data-science.drivendata.org/): the pipeline can be
+repeated from raw data, raw data never changes, and shared notebook code moves into the package.
+
+## How results stay honest
+
+- Rows are split at random, by group or by time, as set in `project_brief.yaml`. The code stops if a
+  row or group is in both parts, or if training data is not older than test data.
+- Preprocessing is fitted on training rows only. Cross-validation chooses the model, and only
+  `make evaluate` reads the test set.
+- Every result is compared with {% if cookiecutter.framework == "pytorch" %}a dummy model and a linear model{% else %}a dummy model{% endif %}.
+- `make predict` uses the same saved preprocessing and model.
+
+## Tracking
+
+{% if cookiecutter.tracking == "mlflow" %}
+MLflow stores runs and models in `.tracking/`. Browse them with:
+
+```bash
+uv run --no-sync mlflow ui --backend-store-uri sqlite:///.tracking/mlflow.db
+```
+
+To use a server, set `MLFLOW_TRACKING_URI` in `.env`. The code refuses a server on another machine
+unless `external_services.run_data_allowed` is `true` in `project_brief.yaml`.
+{% else %}
+W&B runs offline and stores runs and models in `.tracking/`, so no account is needed. To share runs:
+
+1. Set `external_services.run_data_allowed` to `true` in `project_brief.yaml`.
+2. Run `uv run --no-sync wandb login`. The key is stored outside the project; never put it in a
+   committed file.
+3. Upload earlier runs with `uv run --no-sync wandb sync .tracking/wandb/offline-run-*`.
+4. Set `WANDB_MODE=online` in `.env` to upload new runs directly.
+
+Raw data, data rows and source code are not uploaded. The model, its metadata, metrics and figures
+are.
+{% endif %}
+
+Training registers its model as `candidate`. After an evaluation, a person can run `make promote` to
+make it the `champion`.{% if cookiecutter.tracking == "wandb" %} This links the model to the W&B registry, which needs online mode.{% endif %}
+
+{% if cookiecutter.data_versioning == "dvc" %}
+## DVC
+
+`dvc.yaml` defines the pipeline. DVC versions data and models, and {% if cookiecutter.tracking == "mlflow" %}MLflow{% else %}W&B{% endif %} keeps the history of
+experiments. Commit `dvc.yaml`, `dvc.lock` and `*.dvc` files to Git.
+
+- **Add raw data:** `uv run --no-sync dvc add data/raw/<file>`
+- **Repeat unchanged steps:** `make pipeline FORCE=1`. DVC normally skips them, and then no new
+  tracking run is created.
+- **Add a remote**, for example on S3. Keep credentials in `.dvc/config.local`, which Git ignores:
+
+  ```bash
+  uv run --no-sync dvc remote add --default storage s3://<bucket>/<folder>
+  uv run --no-sync dvc remote modify --local storage access_key_id <id>
+  uv run --no-sync dvc remote modify --local storage secret_access_key <key>
+  ```
+
+  Remotes need an extra package, such as `dvc-s3` in the `dev` group. Check the data rules in
+  `project_brief.yaml` before you push.
+
+`make setup` runs `git init` if the project is not in a Git repository, because DVC needs one. It
+never creates a commit.
+{% else %}
+## Pipeline
+
+The Makefile skips steps whose inputs did not change, and then no new tracking run is created. Repeat
+everything with `make -B pipeline`. `reports/run.json` stores a hash of the raw data.
+{% endif %}
+{% if cookiecutter.framework == "pytorch" %}
+
+## PyTorch and GPUs
+
+| Machine | Command | PyTorch build |
+|---|---|---|
+| macOS, Apple Silicon | `make setup` | PyPI, with MPS |
+| Linux x86_64 | `make setup` | CPU |
+| Lightning.ai Studio with a GPU | `make setup-gpu`, then `make gpu-check` | CUDA (`{{ cookiecutter._cuda_index }}`) |
+
+One `uv.lock` covers all three. Windows and Intel Macs are not supported.
+
+- Run commands through Make. They use `uv run --no-sync`; a plain `uv run` or `uv sync` replaces the
+  GPU build with the CPU build.
+- The device is chosen automatically: CUDA, then MPS, then CPU. Set `device` in
+  `configs/training.yaml` to force one. A model trained on any device loads everywhere.
+- All random generators are seeded, but results may differ slightly between devices.
+- Copy data to a cloud GPU only if `external_services.cloud_gpu_allowed` is `true` in
+  `project_brief.yaml`.
+
+To change the PyTorch version, find a CUDA index that has it on
+[pytorch.org](https://pytorch.org/get-started/locally/). Then, in one change to `pyproject.toml`:
+
+1. Set the new version in both the `cpu` and `gpu` groups.
+2. Replace `{{ cookiecutter._cuda_index }}` in the index name, its URL and `tool.uv.sources`.
+3. Run `make setup` and `make check`, then `make setup-gpu` and `make gpu-check` on a GPU machine.
+{% endif %}
+{% if cookiecutter.docs == "mkdocs" %}
+
+## Documentation
+
+`make docs` builds the site into `site/` and fails on warnings and broken links. `make docs-serve`
+previews it. Nothing publishes the site. If you publish it, check who can read it: a published site
+may be public even if the repository is private.
+{% endif %}
+{% if cookiecutter.github_owner %}
+
+## Protected files
+
+`.github/CODEOWNERS` names {{ cookiecutter.github_owner }} as owner of the brief, the evaluation code
+and settings, the guardrail tests and the CI workflow. GitHub enforces this only after you turn on
+branch protection for `main` with **Require review from Code Owners**.
+{% endif %}

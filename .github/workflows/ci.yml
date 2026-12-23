@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --locked
+      - run: uv run --no-sync ruff check .
+      - run: uv run --no-sync ruff format --check .
+      - run: uv run --no-sync pytest -n auto
+
+  # Linux always gets the CPU build of PyTorch, because `make setup` selects it.
+  full:
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    needs: fast
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tests:
+          - sklearn-mlflow-dvc
+          - sklearn-mlflow-no_data_versioning
+          - sklearn-wandb-dvc
+          - sklearn-wandb-no_data_versioning
+          - pytorch-mlflow-dvc
+          - pytorch-mlflow-no_data_versioning
+          - pytorch-wandb-dvc
+          - pytorch-wandb-no_data_versioning
+          - docs_need or guardrails_notice or nested_in
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --locked
+      - run: uv run --no-sync pytest -m full -k "${{ matrix.tests }}"

@@ -1,0 +1,43 @@
+site_name: "{{ cookiecutter.__project_name_quoted }}"
+site_description: "{{ cookiecutter.__description_quoted }}"
+
+theme:
+  name: mkdocs
+  # The highlighter would be loaded from another website.
+  highlightjs: false
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - Pipeline: pipeline.md
+  - Data dictionary: data-dictionary.md
+  - Model card: model-card.md
+  - Results: generated/results.md
+  - API reference: api.md
+
+plugins:
+  - search
+  - mkdocstrings:
+      default_handler: python
+      handlers:
+        python:
+          paths: ["."]
+          options:
+            # Read the source code only; never import it.
+            allow_inspection: false
+            docstring_style: google
+            heading_level: 2
+            members_order: source
+            show_root_heading: true
+            show_source: false
+
+markdown_extensions:
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
+
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
