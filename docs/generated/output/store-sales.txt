@@ -1,0 +1,5 @@
+$ uv run scripts/generate.py --answers examples/store-sales/answers.json --dry-run --output-dir ..
+The answers are valid. The project would be created in /path/to/store-sales
+
+$ uv run scripts/generate.py --answers examples/store-sales/answers.json --output-dir ..
+/path/to/store-sales

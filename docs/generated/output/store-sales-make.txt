@@ -1,0 +1,18 @@
+$ make
+help         Show the available commands
+setup        Install the locked dependencies; run git init if needed, because DVC requires it
+data         Validate the raw data
+features     Build features and split into training and test data
+train        Select and train a model on the training data
+evaluate     Score the model and the baselines on the test data
+predict      Score the rows in data.scoring_path
+pipeline     Run everything from data to evaluate; FORCE=1 repeats unchanged steps
+setup-gpu    Install the CUDA build of PyTorch; use this on Lightning.ai instead of setup
+gpu-check    Show the GPU setup and run one tiny training step on CUDA
+promote      Make the evaluated candidate the champion (a person must confirm)
+docs         Build the documentation site; warnings and broken links are errors
+docs-serve   Preview the documentation site locally
+lint         Check code style
+typecheck    Check types
+test         Run the tests with synthetic data
+check        Run lint, typecheck and test

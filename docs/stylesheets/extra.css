@@ -1,0 +1,9 @@
+/* Requests to an agent are prose, so their lines wrap. */
+.wrap pre > code {
+  white-space: pre-wrap;
+}
+
+/* Option names and file names in tables stay in one piece; wide tables scroll. */
+.md-typeset td code {
+  word-break: normal;
+}

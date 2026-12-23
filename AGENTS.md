@@ -7,7 +7,7 @@ then work inside the new project.
 
 1. Turn the user's request into an `answers.json` file outside this repository. Start from
  `examples/answers.json`. Only `project_name` is required; other options use their default.
-2. Check it: `uv run scripts/generate.py --answers <file> --dry-run`
+2. Check it: `uv run scripts/generate.py --answers <file> --output-dir .. --dry-run`
 3. Generate: `uv run scripts/generate.py --answers <file> --output-dir ..`
 
 The wrapper prints the path of the new project. If it fails, the message names the wrong field and
@@ -77,7 +77,9 @@ linters skip them. Check the generated projects instead.
 - Every option value must leave no trace in projects that did not choose it.
 - Never edit the license texts in `licenses/`; they are official copies with recorded checksums.
 - `cookiecutter.json` and `answers.schema.json` must stay in sync.
-- See "Add an option" in `README.md`.
+- See "Add an option" in `docs/contributing.md`.
+- `docs/` and `mkdocs.yml` are the public site of the template. Never edit `docs/generated/`; run
+  `make site` and commit the result.
 
 
 | Command                                                  | Purpose                              |
