@@ -1,3 +1,10 @@
+{% set r2r = cookiecutter.task == "r2r" %}
+{% set kinds = [cookiecutter.data_type, cookiecutter.input_resource, cookiecutter.output_resource] %}
+{% set image, audio = "image" in kinds, "audio" in kinds %}
+{% set pair = cookiecutter.__r2r_pair %}
+{% set pretrained = cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" and (not r2r or pair in ["T2T", "I2T", "A2T", "T2I"]) %}
+{% set extra = (["torchvision"] if image else []) + (["torchaudio"] if audio else []) %}
+{% set versions = {"torchvision": cookiecutter._torchvision_version, "torchaudio": cookiecutter._torchaudio_version} %}
 [project]
 name = "{{ cookiecutter.__repo_name }}"
 version = "0.1.0"
@@ -13,6 +20,13 @@ license = "{{ cookiecutter.__license_id }}"
 license-files = ["LICENSE"]
 {% endif %}
 dependencies = [
+{% if pair == "T2I" %}
+  "accelerate>=1.16,<2",
+  "diffusers>=0.43,<1",
+{% endif %}
+{% if pair == "A2T" %}
+  "jiwer>=4.0,<5",
+{% endif %}
   "joblib>=1.5",
   "matplotlib>=3.10",
 {% if cookiecutter.tracking == "mlflow" %}
@@ -20,20 +34,26 @@ dependencies = [
 {% endif %}
   "numpy>=2.3",
   "pandas>=3.0,<4",
-{% if cookiecutter.data_type == "image" %}
+{% if r2r and pretrained %}
+  "peft>=0.22,<1",
+{% endif %}
+{% if image %}
   "pillow>=12.0,<14",
 {% endif %}
   "pydantic>=2.12,<3",
   "python-dotenv>=1.1",
   "pyyaml>=6.0",
-{% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}
+{% if r2r and cookiecutter.output_resource == "text" %}
+  "sacrebleu>=2.6,<3",
+{% endif %}
+{% if pretrained %}
   "safetensors>=0.6",
 {% endif %}
   "scikit-learn>=1.10,<2",
-{% if cookiecutter.data_type == "audio" %}
+{% if audio %}
   "soundfile>=0.14,<1",
 {% endif %}
-{% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}
+{% if pretrained %}
   "transformers>=5.27,<6",
 {% endif %}
 {% if cookiecutter.tracking == "wandb" %}
@@ -62,17 +82,10 @@ docs = [
 {% endif %}
 {% if cookiecutter.framework == "pytorch" %}
 # The CPU and GPU builds are the same PyTorch version from different indexes.
-# Change the version{% if cookiecutter.data_type in ["image", "audio"] %}s{% endif %} in both groups, and the CUDA index below, at the same time.
-{% if cookiecutter.data_type == "image" %}
-cpu = ["torch=={{ cookiecutter._torch_version }}", "torchvision=={{ cookiecutter._torchvision_version }}"]
-gpu = ["torch=={{ cookiecutter._torch_version }}", "torchvision=={{ cookiecutter._torchvision_version }}"]
-{% elif cookiecutter.data_type == "audio" %}
-cpu = ["torch=={{ cookiecutter._torch_version }}", "torchaudio=={{ cookiecutter._torchaudio_version }}"]
-gpu = ["torch=={{ cookiecutter._torch_version }}", "torchaudio=={{ cookiecutter._torchaudio_version }}"]
-{% else %}
-cpu = ["torch=={{ cookiecutter._torch_version }}"]
-gpu = ["torch=={{ cookiecutter._torch_version }}"]
-{% endif %}
+# Change the version{% if extra %}s{% endif %} in both groups, and the CUDA index below, at the same time.
+{% for group in ["cpu", "gpu"] %}
+{{ group }} = ["torch=={{ cookiecutter._torch_version }}"{% for name in extra %}, "{{ name }}=={{ versions[name] }}"{% endfor %}]
+{% endfor %}
 {% endif %}
 
 [build-system]
@@ -98,12 +111,12 @@ torch = [
   { index = "pytorch-cpu", group = "cpu", marker = "sys_platform == 'linux'" },
   { index = "pytorch-{{ cookiecutter._cuda_index }}", group = "gpu", marker = "sys_platform == 'linux'" },
 ]
-{% if cookiecutter.data_type in ["image", "audio"] %}
-{{ {"image": "torchvision", "audio": "torchaudio"}[cookiecutter.data_type] }} = [
+{% for name in extra %}
+{{ name }} = [
   { index = "pytorch-cpu", group = "cpu", marker = "sys_platform == 'linux'" },
   { index = "pytorch-{{ cookiecutter._cuda_index }}", group = "gpu", marker = "sys_platform == 'linux'" },
 ]
-{% endif %}
+{% endfor %}
 
 [[tool.uv.index]]
 name = "pytorch-cpu"
@@ -138,7 +151,7 @@ warn_unused_ignores = true
 warn_redundant_casts = true
 
 [[tool.mypy.overrides]]
-module = ["joblib.*", "sklearn.*"{% if cookiecutter.data_type == "audio" %}, "soundfile.*", "torchaudio.*"{% elif cookiecutter.data_type == "image" %}, "torchvision.*"{% endif %}{% if cookiecutter.data_type != "tabular" and cookiecutter.framework == "pytorch" %}, "huggingface_hub.*", "transformers.*"{% endif %}]
+module = ["joblib.*", "sklearn.*"{% if audio %}, "soundfile.*", "torchaudio.*"{% endif %}{% if image %}, "torchvision.*"{% endif %}{% if pretrained %}, "huggingface_hub.*", "transformers.*"{% endif %}{% if r2r and pretrained %}, "peft.*"{% endif %}{% if pair == "T2I" %}, "diffusers.*"{% endif %}{% if pair == "A2T" %}, "jiwer.*"{% endif %}]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

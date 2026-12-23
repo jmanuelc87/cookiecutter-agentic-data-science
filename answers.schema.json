@@ -54,7 +54,8 @@
         "tabular",
         "image",
         "text",
-        "audio"
+        "audio",
+        "none"
       ],
       "default": "tabular"
     },
@@ -66,9 +67,32 @@
         "regression",
         "forecasting",
         "anomaly_detection",
-        "clustering"
+        "clustering",
+        "r2r"
       ],
       "default": "classification"
+    },
+    "input_resource": {
+      "type": "string",
+      "description": "What goes into the model? (only for r2r)",
+      "enum": [
+        "none",
+        "text",
+        "image",
+        "audio"
+      ],
+      "default": "none"
+    },
+    "output_resource": {
+      "type": "string",
+      "description": "What does the model create? (only for r2r)",
+      "enum": [
+        "none",
+        "text",
+        "image",
+        "audio"
+      ],
+      "default": "none"
     },
     "framework": {
       "type": "string",

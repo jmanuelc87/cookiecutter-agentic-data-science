@@ -17,6 +17,9 @@ DATA_TYPES = ["tabular", "image", "text", "audio"]
 TASKS = ["classification", "regression", "forecasting", "anomaly_detection", "clustering"]
 FRAMEWORKS = ["sklearn", "pytorch"]
 LICENSES = ["none", "MIT", "Apache-2.0", "MITNC-1.0"]
+RESOURCES = ["text", "image", "audio"]
+# The pairs of the task r2r that can start from a pretrained model.
+PRETRAINED_PAIRS = {("text", "text"), ("image", "text"), ("audio", "text"), ("text", "image")}
 
 
 def is_valid(data_type: str, task: str, framework: str) -> bool:
@@ -43,7 +46,7 @@ COMBINATIONS = [
     )
 ]
 
-# The only projects that are installed and trained: one for each task.
+# The only projects that are installed and trained: one for each task except r2r.
 OPTION_NAMES = ["task", "data_type", "framework", "tracking", "data_versioning", "docs", "license"]
 FULL = [
     dict(zip(OPTION_NAMES, values, strict=True))
@@ -54,6 +57,29 @@ FULL = [
         ("anomaly_detection", "image", "pytorch", "mlflow", "dvc", "none", "MITNC-1.0"),
         ("clustering", "text", "sklearn", "mlflow", "none", "mkdocs", "MIT"),
     )
+]
+
+# The trained r2r projects use every encoder and every decoder once.
+R2R_NAMES = ["input_resource", "output_resource", *OPTION_NAMES[3:]]
+R2R_FULL = [
+    {"task": "r2r", "framework": "pytorch", **dict(zip(R2R_NAMES, values, strict=True))}
+    for values in (
+        ("text", "image", "mlflow", "dvc", "mkdocs", "none"),
+        ("image", "audio", "wandb", "none", "none", "Apache-2.0"),
+        ("audio", "text", "wandb", "dvc", "none", "MIT"),
+    )
+]
+R2R_COMBINATIONS = R2R_FULL + [
+    {
+        "task": "r2r",
+        "framework": "pytorch",
+        "input_resource": first,
+        "output_resource": second,
+        **rotated(position),
+    }
+    for position, (first, second) in enumerate(itertools.product(RESOURCES, repeat=2))
+    if (first, second)
+    not in {(answers["input_resource"], answers["output_resource"]) for answers in R2R_FULL}
 ]
 
 
@@ -125,5 +151,6 @@ def run(command: str, project: Path, environment: dict[str, str], *, fails: bool
         timeout=900,
         check=False,
     )
+    print(f"$ {command}\n{result.stdout}")  # for the log of `scripts/run_tests.py`
     assert (result.returncode != 0) == fails, f"{command}\n{result.stdout[-6000:]}"
     return result.stdout

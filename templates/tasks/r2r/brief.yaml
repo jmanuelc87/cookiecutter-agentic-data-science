@@ -1,0 +1,95 @@
+{% set input, output = cookiecutter.input_resource, cookiecutter.output_resource %}
+{% set pair = cookiecutter.__r2r_pair %}
+{% set aligned = pair in ["I2I", "A2A"] %}
+{% set thing = {"text": "a sentence", "image": "a picture", "audio": "a sound"} %}
+purpose: "DEMO: {{ {
+  "T2T": "translate short Spanish sentences about colored shapes into English",
+  "T2I": "draw the colored shape that a sentence names",
+  "T2A": "play the signal that belongs to the shape in a sentence",
+  "I2T": "describe a picture of a colored shape",
+  "I2I": "remove the noise from pictures of colored shapes",
+  "I2A": "play the signal that belongs to a picture",
+  "A2T": "write down which shape a signal stands for",
+  "A2I": "draw the shape that a signal stands for",
+  "A2A": "remove the noise from signals",
+}[pair] }}."
+# What makes an output good? Reviewers see this text.
+good_output: "DEMO: it shows the same color and shape as the input."
+# Do input and output match {{ {"image": "pixel by pixel", "audio": "moment by moment"}.get(output, "position by position") if aligned else "position by position" }}, such as a noisy and a clean version?
+{% if aligned %}
+# It must agree with model.aligned_pairs in configs/training.yaml.
+{% else %}
+# Only possible for image to image and audio to audio.
+{% endif %}
+pairs_aligned: {{ "true" if aligned else "false" }}
+# Can one input have several different good outputs?
+several_good_outputs: {{ "false" if aligned or pair == "T2T" else "true" }}
+
+# Where the data comes from, its license or terms, and who allows training a model with it. Inputs and
+# outputs often have different owners.
+inputs:
+  source: "DEMO: created by make_synthetic_data."
+  license: "DEMO: no third-party terms."
+  permission: "DEMO: not needed, because the data is synthetic."
+outputs:
+  source: "DEMO: created by make_synthetic_data."
+  license: "DEMO: no third-party terms."
+  permission: "DEMO: not needed, because the data is synthetic."
+
+people:
+  # Do voices, faces or writing of real people appear?
+  appear: false
+  # Did they agree to train a model that can imitate them? Only a person can confirm this.
+  consent_confirmed: false
+  # Where their consent is documented.
+  consent_document: null
+
+# Where the outputs will be used, and how people will know that they are generated.
+output_use: "DEMO: only in this demo."
+disclosure: "DEMO: the manifest{% if output != "text" %} and the metadata of each file{% endif %} say so."
+# May a model be trained on outputs of a model? This can make it worse with each round.
+generated_training_data_allowed: false
+
+{% if output == "text" %}
+# chrf, {% if pair == "A2T" %}wer, cer, {% endif %}exact_match if only one answer is right, or concept_accuracy, which only works in the demo.
+{% elif pair == "I2I" %}
+# mae, psnr or ssim if the pairs are aligned, human_review, or concept_accuracy, which only works in the demo.
+{% elif pair == "A2A" %}
+# logmel_distance or si_sdr if the pairs are aligned, human_review, or concept_accuracy, which only works in
+# the demo.
+{% else %}
+# human_review, or concept_accuracy, which only works in the demo.
+{% endif %}
+primary_metric: concept_accuracy
+# Minimum acceptable score{% if pair in ["A2T", "I2I", "A2A"] %}, or the maximum if lower is better{% endif %}. human_review goes from 1 to 5.
+minimum_score: {{ 0.5 if output == "image" else 0.7 }}
+# Who looks at the outputs, and how this person decides that the model is good enough.
+reviewer: "DEMO: head of the fictional shape museum"
+acceptance_rule: "DEMO: the minimum score is reached and the model uses its input."
+
+# Similar pairs in both training and test data are the main risk. Name the column whose values must stay
+# together, such as speaker, author, document, photo session or product, and use it in `split` below. If
+# there is none, a person must confirm that the pairs are independent: leave group_column empty and write
+# their name in independence_confirmed_by. Pairs with the same input or output always stay together.
+group_column: null
+independence_confirmed_by: "DEMO: every pair is created independently."
+split:
+  # random: pairs are independent; a person must confirm it above
+  # group:  pairs of the same group stay together, for example several per person
+  # time:   train on the past, test on the future
+  strategy: random
+  # The group or time column. Leave empty for random.
+  column: null
+
+# synthetic (demo only), public, internal, confidential or restricted
+data_sensitivity: synthetic
+
+external_services:
+  # May inputs or outputs be sent to external services?
+  data_allowed: false
+  # May parameters, metrics, plots and models be sent to external services?
+  run_data_allowed: false
+  # May data and code be copied to a cloud GPU machine?
+  cloud_gpu_allowed: false
+
+other_constraints: []

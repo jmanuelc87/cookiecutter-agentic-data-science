@@ -4,6 +4,14 @@ The pipeline can always be repeated from the raw data. Files in `data/raw` are n
 
 | Command | Reads | Writes |
 |---|---|---|
+{% if cookiecutter.task == "r2r" %}
+| `make data` | manifest{% if cookiecutter.__r2r_pair != "T2T" %} and files{% endif %} | `data/interim/dataset.csv` and `reports/data_report.json` |
+| `make features` | validated pairs | `data/processed/train.csv`, `validation.csv` and `test.csv` |
+| `make train` | training and validation pairs | `models/model/` and `reports/training.json` |
+| `make evaluate` | model and all pairs | `reports/` and `data/processed/evaluation/` |
+| `make review` | evaluated outputs | `reports/review/` |
+| `make predict` | model and new inputs | `data/generated/<run_id>/` |
+{% else %}
 {% if cookiecutter.data_type == "tabular" %}
 | `make data` | raw data | `data/interim/dataset.csv` |
 {% else %}
@@ -13,6 +21,7 @@ The pipeline can always be repeated from the raw data. Files in `data/raw` are n
 | `make train` | training rows | `models/model/` and `reports/training.json` |
 | `make evaluate` | model, training and test rows | `reports/`{% if cookiecutter.task == "anomaly_detection" %} and `data/processed/review.csv`{% endif %} |
 | `make predict` | model and {{ "recent history" if cookiecutter.task == "forecasting" else "new rows" }} | `data/processed/predictions.csv` |
+{% endif %}
 
 `make pipeline` runs everything from data to evaluate.
 
@@ -27,4 +36,4 @@ new tracking run; `make -B pipeline` repeats everything. The hash of the raw dat
 
 ## Rules
 
-{% include "tasks/" ~ cookiecutter.task ~ "/rules.md" if cookiecutter.data_type == "tabular" else "data/media/docs/rules.md" %}
+{% include "tasks/r2r/docs/rules.md" if cookiecutter.task == "r2r" else "tasks/" ~ cookiecutter.task ~ "/rules.md" if cookiecutter.data_type == "tabular" else "data/media/docs/rules.md" %}

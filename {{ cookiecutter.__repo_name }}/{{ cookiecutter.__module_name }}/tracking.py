@@ -19,6 +19,9 @@ from mlflow.exceptions import MlflowException
 
 from .brief import Brief, load_brief
 from .config import Paths, read_json
+{% if cookiecutter.task == "r2r" and cookiecutter.output_resource != "text" %}
+from .review import ReviewError, summarize_review
+{% endif %}
 
 TOOL = "mlflow"
 PROJECT = "{{ cookiecutter.__repo_name }}"
@@ -163,6 +166,9 @@ import wandb
 
 from .brief import Brief, load_brief
 from .config import Paths, read_json
+{% if cookiecutter.task == "r2r" and cookiecutter.output_resource != "text" %}
+from .review import ReviewError, summarize_review
+{% endif %}
 
 TOOL = "wandb"
 PROJECT = "{{ cookiecutter.__repo_name }}"
@@ -325,6 +331,14 @@ def check_promotion(paths: Paths, brief: Brief) -> dict[str, Any]:
         raise TrackingError("the model was trained after the last evaluation; run `make evaluate`")
     if record["tracking"]["model_version"] is None:
         raise TrackingError("the model was not registered; set register_candidate and train again")
+{% if cookiecutter.task == "r2r" and cookiecutter.output_resource != "text" %}
+    try:
+        record["result"]["human_review"] = summarize_review(paths, record["tracking"]["run_id"])
+    except ReviewError as error:
+        # Numbers cannot show whether {{ "images" if cookiecutter.output_resource == "image" else "sounds" }} are good, so a person must look at a real project.
+        if brief.status == "ready":
+            raise TrackingError(str(error)) from error
+{% endif %}
     return dict(record)
 
 

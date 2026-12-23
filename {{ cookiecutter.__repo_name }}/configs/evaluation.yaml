@@ -1,5 +1,8 @@
 # PROTECTED: do not change without explicit approval from the project owner.
 # The metric, minimum score and split strategy are in project_brief.yaml.
+{% if cookiecutter.task == "r2r" %}
+{% include "tasks/r2r/evaluation.yaml" %}
+{% else %}
 split_seed: 2024
 {% if cookiecutter.task == "forecasting" %}
 # Share of the final periods to hold out. The test set always covers at least one horizon.
@@ -30,4 +33,5 @@ cv_folds: 5
 # cross_validation: use cv_folds parts in turn; better for small datasets
 model_selection: validation_split
 validation_size: 0.2
+{% endif %}
 {% endif %}

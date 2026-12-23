@@ -6,6 +6,8 @@
   "python_version": "3.12",
   "data_type": "tabular",
   "task": "forecasting",
+  "input_resource": "none",
+  "output_resource": "none",
   "framework": "sklearn",
   "tracking": "mlflow",
   "data_versioning": "dvc",

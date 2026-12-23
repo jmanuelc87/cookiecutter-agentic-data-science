@@ -8,6 +8,7 @@ RESERVED = {{cookiecutter._reserved_module_names}}
 DATA_TYPE = "{{ cookiecutter.data_type }}"
 TASK = "{{ cookiecutter.task }}"
 FRAMEWORK = "{{ cookiecutter.framework }}"
+RESOURCES = ["{{ cookiecutter.input_resource }}", "{{ cookiecutter.output_resource }}"]
 LICENSE = "{{ cookiecutter.license }}"
 # Rendering a list gives a Python literal, whatever quotes the text contains.
 HOLDER, YEAR = {{[cookiecutter.copyright_holder, cookiecutter.copyright_year]}}
@@ -26,7 +27,19 @@ def problem(name: str) -> str | None:
 
 
 def combination_problem() -> str | None:
-    """Explain why data type, task and framework do not fit, if they do not."""
+    """Explain why the options do not fit together, if they do not."""
+    if TASK == "r2r":
+        if "none" in RESOURCES:
+            return "input_resource, output_resource: both are required for r2r"
+        if DATA_TYPE != "none":
+            return "data_type: must be none for r2r, which has input_resource and output_resource"
+        if FRAMEWORK != "pytorch":
+            return "framework: r2r is only available with pytorch"
+        return None
+    if RESOURCES != ["none", "none"]:
+        return "input_resource, output_resource: only for the task r2r; use none"
+    if DATA_TYPE == "none":
+        return "data_type: none is only for the task r2r"
     if DATA_TYPE != "tabular" and TASK == "forecasting":
         return "task: forecasting is only available for tabular data; regression is the closest"
     if DATA_TYPE in ("image", "audio") and FRAMEWORK != "pytorch":

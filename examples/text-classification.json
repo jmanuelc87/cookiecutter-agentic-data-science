@@ -6,6 +6,8 @@
   "python_version": "3.12",
   "data_type": "text",
   "task": "classification",
+  "input_resource": "none",
+  "output_resource": "none",
   "framework": "sklearn",
   "tracking": "mlflow",
   "data_versioning": "dvc",

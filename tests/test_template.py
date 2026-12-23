@@ -12,7 +12,14 @@ import pytest
 import yaml
 from cookiecutter.exceptions import FailedHookException
 from cookiecutter.main import cookiecutter
-from helpers import COMBINATIONS, TEMPLATE, combination_id, generate_project, run_wrapper
+from helpers import (
+    COMBINATIONS,
+    R2R_COMBINATIONS,
+    TEMPLATE,
+    combination_id,
+    generate_project,
+    run_wrapper,
+)
 
 CONTEXT = json.loads((TEMPLATE / "cookiecutter.json").read_text(encoding="utf-8"))
 SCHEMA = json.loads((TEMPLATE / "answers.schema.json").read_text(encoding="utf-8"))
@@ -57,6 +64,9 @@ def test_agent_instructions() -> None:
         ("image-classification", "leaf-diseases", False),
         ("text-classification", "support-messages", False),
         ("audio-regression", "pump-wear", False),
+        ("text-to-image", "icon-sketches", False),
+        ("image-to-audio", "picture-signals", False),
+        ("audio-to-text", "workshop-notes", False),
     ],
 )
 def test_example_answers(example: str, name: str, licensed: bool, tmp_path: Path) -> None:
@@ -77,9 +87,24 @@ def test_example_answers(example: str, name: str, licensed: bool, tmp_path: Path
 def test_there_is_one_example_for_every_task_and_data_type() -> None:
     examples = [json.loads(p.read_text("utf-8")) for p in (TEMPLATE / "examples").glob("*.json")]
     tasks = [answers["task"] for answers in examples if answers["data_type"] == "tabular"]
-    assert sorted(tasks) == sorted(PUBLIC["task"])
-    others = [answers["data_type"] for answers in examples if answers["data_type"] != "tabular"]
-    assert sorted(others) == sorted(set(PUBLIC["data_type"]) - {"tabular"})
+    assert sorted(tasks) == sorted(set(PUBLIC["task"]) - {"r2r"})
+    others = [a["data_type"] for a in examples if a["data_type"] not in ("tabular", "none")]
+    assert sorted(others) == sorted(set(PUBLIC["data_type"]) - {"tabular", "none"})
+    pairs = {(a["input_resource"], a["output_resource"]) for a in examples if a["task"] == "r2r"}
+    assert pairs == {("text", "image"), ("image", "audio"), ("audio", "text")}
+
+
+def test_resources_are_enough_for_r2r(tmp_path: Path) -> None:
+    """The wrapper sets the values that do not apply."""
+    answers = {"project_name": "Trial", "task": "r2r", "framework": "pytorch"}
+    resources = {"input_resource": "text", "output_resource": "audio"}
+    result = run_wrapper(answers | resources, tmp_path)
+    assert result.returncode == 0, result.stderr
+    record = json.loads((tmp_path / "out/trial/.template-answers.json").read_text("utf-8"))
+    assert record["answers"]["data_type"] == "none"
+    result = run_wrapper({"project_name": "Other"}, tmp_path)
+    record = json.loads((tmp_path / "out/other/.template-answers.json").read_text("utf-8"))
+    assert record["answers"]["input_resource"] == record["answers"]["output_resource"] == "none"
 
 
 def test_dry_run_creates_nothing(tmp_path: Path) -> None:
@@ -102,6 +127,37 @@ def test_dry_run_creates_nothing(tmp_path: Path) -> None:
         ),
         ({"data_type": "image", "framework": "sklearn"}, ["framework", "image", "Use pytorch"]),
         ({"data_type": "audio"}, ["framework", "audio", "Use pytorch", "already calculated"]),
+        ({"data_type": "none"}, ["data_type", "r2r"]),
+        ({"task": "r2r", "framework": "pytorch"}, ["input_resource", "output_resource"]),
+        (
+            {"task": "r2r", "framework": "pytorch", "input_resource": "text"},
+            ["output_resource", "text, image, audio"],
+        ),
+        (
+            {"task": "r2r", "input_resource": "text", "output_resource": "text"},
+            ["framework", "r2r", "pytorch"],
+        ),
+        (
+            {
+                "task": "r2r",
+                "framework": "sklearn",
+                "input_resource": "text",
+                "output_resource": "text",
+            },
+            ["framework", "r2r", "pytorch"],
+        ),
+        (
+            {
+                "task": "r2r",
+                "framework": "pytorch",
+                "input_resource": "text",
+                "output_resource": "text",
+                "data_type": "text",
+            },
+            ["data_type", "r2r"],
+        ),
+        ({"input_resource": "image"}, ["input_resource", "only", "r2r"]),
+        ({"output_resource": "audio"}, ["output_resource", "only", "r2r"]),
         ({"python_version": 3.12}, ["python_version", "3.12, 3.13, 3.14"]),
         ({"description": "{{ cookiecutter }}"}, ["description", "template syntax"]),
         ({"author_name": "{% raw %}"}, ["author_name", "template syntax"]),
@@ -211,7 +267,7 @@ def test_special_characters(
 
 
 @pytest.mark.parametrize("version", PUBLIC["python_version"])
-@pytest.mark.parametrize("answers", COMBINATIONS, ids=combination_id)
+@pytest.mark.parametrize("answers", [*COMBINATIONS, *R2R_COMBINATIONS], ids=combination_id)
 def test_style_for_every_python_version(
     answers: dict[str, str], version: str, tmp_path: Path
 ) -> None:
@@ -235,6 +291,8 @@ def test_plain_cookiecutter_works_and_checks_the_name(tmp_path: Path) -> None:
         {"task": "clustering", "framework": "pytorch"},
         {"data_type": "image", "framework": "sklearn"},
         {"data_type": "text", "task": "forecasting"},
+        {"data_type": "none", "task": "r2r", "framework": "pytorch"},
+        {"input_resource": "text"},
     ):
         with pytest.raises(FailedHookException):
             cookiecutter(str(TEMPLATE), extra_context={"project_name": "Trial"} | wrong, **options)

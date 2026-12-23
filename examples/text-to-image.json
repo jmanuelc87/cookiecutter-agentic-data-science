@@ -1,0 +1,18 @@
+{
+  "project_name": "Icon Sketches",
+  "description": "Draw a first sketch of an icon from its description.",
+  "author_name": "Data Science Team",
+  "github_owner": "",
+  "python_version": "3.12",
+  "data_type": "none",
+  "task": "r2r",
+  "input_resource": "text",
+  "output_resource": "image",
+  "framework": "pytorch",
+  "tracking": "mlflow",
+  "data_versioning": "dvc",
+  "docs": "mkdocs",
+  "license": "none",
+  "copyright_holder": "Data Science Team",
+  "copyright_year": "2026"
+}

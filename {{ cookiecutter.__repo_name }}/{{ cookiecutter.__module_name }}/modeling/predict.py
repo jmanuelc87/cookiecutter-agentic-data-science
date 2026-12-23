@@ -1,3 +1,6 @@
+{% if cookiecutter.task == "r2r" %}
+{% include "tasks/r2r/predict.py" %}
+{% else %}
 """Score new rows with the saved preprocessing and model."""
 
 import argparse
@@ -57,3 +60,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+{% endif %}

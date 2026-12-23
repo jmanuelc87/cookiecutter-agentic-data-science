@@ -5,6 +5,9 @@
 # ready: describes the real project; no demo value may remain
 status: demo
 
+{% if cookiecutter.task == "r2r" %}
+{% include "tasks/r2r/brief.yaml" %}
+{% else %}
 {% set task = cookiecutter.task %}
 {% if cookiecutter.data_type != "tabular" %}
 {% set thing = {"image": "photos of parts", "text": "messages of customers", "audio": "recordings of machines"}[cookiecutter.data_type] %}
@@ -128,3 +131,4 @@ external_services:
   cloud_gpu_allowed: false
 
 other_constraints: []
+{% endif %}

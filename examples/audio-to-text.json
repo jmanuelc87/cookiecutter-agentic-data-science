@@ -1,0 +1,18 @@
+{
+  "project_name": "Workshop Notes",
+  "description": "Write down short spoken notes from a workshop.",
+  "author_name": "Data Science Team",
+  "github_owner": "",
+  "python_version": "3.12",
+  "data_type": "none",
+  "task": "r2r",
+  "input_resource": "audio",
+  "output_resource": "text",
+  "framework": "pytorch",
+  "tracking": "mlflow",
+  "data_versioning": "dvc",
+  "docs": "mkdocs",
+  "license": "none",
+  "copyright_holder": "Data Science Team",
+  "copyright_year": "2026"
+}

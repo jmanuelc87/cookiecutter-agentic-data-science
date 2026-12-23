@@ -97,6 +97,7 @@ The path depends on where you cloned the template.
 - See five complete cases, from the first request to the project brief, in [Examples](examples/index.md).
 - Read the design rules, and the reason for each, in [Opinions](opinions.md).
 - Work with [images, text or audio](data-types/index.md).
+- Turn one text, image or sound into another with [Resource to resource](r2r/index.md).
 - Go from a new project to a finished model with [Using the template](using-the-template.md).
 
 ## Directory structure

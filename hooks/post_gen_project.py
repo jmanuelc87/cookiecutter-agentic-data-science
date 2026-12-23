@@ -17,6 +17,10 @@ if LICENSE != "none":
     Path("LICENSE").write_bytes(text)
 shutil.rmtree(LICENSE_TEXTS)
 
+RESOURCES = {"{{ cookiecutter.input_resource }}", "{{ cookiecutter.output_resource }}"} - {"none"}
+IS_R2R = "{{ cookiecutter.task }}" == "r2r"
+PRETRAINED_PAIRS = ("T2T", "I2T", "A2T", "T2I")
+
 UNUSED = {
     "no DVC": (
         "{{ cookiecutter.data_versioning }}" != "dvc",
@@ -31,18 +35,37 @@ UNUSED = {
         [MODULE / "modeling" / "network.py", "tests/test_network.py"],
     ),
     "tabular data": (
-        "{{ cookiecutter.data_type }}" == "tabular",
+        "{{ cookiecutter.data_type }}" in ("tabular", "none"),
         [MODULE / "samples.py"],
     ),
     "no network for files": (
         "{{ cookiecutter.data_type }}" == "tabular" or "{{ cookiecutter.framework }}" != "pytorch",
+        [MODULE / "modeling" / "encoder.py"],
+    ),
+    "no test of the encoder alone": (
+        IS_R2R
+        or "{{ cookiecutter.data_type }}" == "tabular"
+        or "{{ cookiecutter.framework }}" != "pytorch",
+        ["tests/test_encoder.py"],
+    ),
+    "no pretrained models": (
+        "{{ cookiecutter.data_type }}" == "tabular"
+        or "{{ cookiecutter.framework }}" != "pytorch"
+        or (IS_R2R and "{{ cookiecutter.__r2r_pair }}" not in PRETRAINED_PAIRS),
+        [MODULE / "modeling" / "pretrained.py", "tests/test_pretrained.py"],
+    ),
+    "not r2r": (
+        not IS_R2R,
         [
-            MODULE / "modeling" / "encoder.py",
-            MODULE / "modeling" / "pretrained.py",
-            "tests/test_encoder.py",
-            "tests/test_pretrained.py",
+            *(MODULE / f"{name}.py" for name in ("files", "resources", "review", "synthetic")),
+            MODULE / "modeling" / "decoder.py",
+            "tests/test_review.py",
         ],
     ),
+    **{
+        f"no {name}": (name not in RESOURCES, [MODULE / f"{name}.py"])
+        for name in ("text", "image", "audio")
+    },
     "no MkDocs": (
         "{{ cookiecutter.docs }}" != "mkdocs",
         ["mkdocs.yml", "docs", MODULE / "docs_results.py", "tests/test_docs_results.py"],

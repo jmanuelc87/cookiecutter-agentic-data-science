@@ -9,7 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
 
 import generate
-from helpers import DATA_TYPES, FRAMEWORKS, LICENSES, TASKS
+from helpers import DATA_TYPES, FRAMEWORKS, LICENSES, RESOURCES, TASKS
 from test_full import PYTHON_VERSIONS, check_project
 
 
@@ -18,7 +18,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     options = {
         "data_type": DATA_TYPES,
-        "task": TASKS,
+        "task": [*TASKS, "r2r"],
+        "input_resource": ["none", *RESOURCES],
+        "output_resource": ["none", *RESOURCES],
         "framework": FRAMEWORKS,
         "tracking": ["mlflow", "wandb"],
         "data_versioning": ["dvc", "none"],
@@ -31,6 +33,8 @@ def main() -> None:
             f"--{name.replace('_', '-')}", dest=name, choices=values, default=values[0]
         )
     answers = vars(parser.parse_args())
+    if answers["task"] == "r2r":
+        answers["data_type"] = "none"
     try:
         generate.check_combination(answers)
     except generate.AnswersError as error:

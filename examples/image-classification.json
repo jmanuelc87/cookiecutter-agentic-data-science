@@ -6,6 +6,8 @@
   "python_version": "3.12",
   "data_type": "image",
   "task": "classification",
+  "input_resource": "none",
+  "output_resource": "none",
   "framework": "pytorch",
   "tracking": "mlflow",
   "data_versioning": "dvc",

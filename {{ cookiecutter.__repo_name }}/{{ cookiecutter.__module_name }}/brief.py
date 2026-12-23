@@ -9,6 +9,10 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 from pydantic import Field, ValidationError, field_validator, model_validator
+{% elif task == "r2r" %}
+from typing import Any, Literal, Self
+
+from pydantic import Field, ValidationError, model_validator
 {% elif task == "regression" %}
 from collections import Counter
 from typing import Any, Literal, Self
@@ -40,7 +44,7 @@ class SplitBrief(StrictModel):
 
 {% else %}
 class SplitBrief(StrictModel):
-    """How rows are divided between training and test data."""
+    """How {{ "pairs" if task == "r2r" else "rows" }} are divided between training and test data."""
 
     strategy: Literal["random", "group", "time"]
     column: str | None = None
@@ -63,6 +67,9 @@ class ExternalServices(StrictModel):
     cloud_gpu_allowed: bool
 
 
+{% if task == "r2r" %}
+{% include "tasks/r2r/brief.py" %}
+{% else %}
 class Brief(StrictModel):
     """Facts about the project that code cannot infer."""
 
@@ -148,6 +155,7 @@ class Brief(StrictModel):
             columns.add(self.group_column)
 {% endif %}
         return columns
+{% endif %}
 
 
 def find_demo_values(content: dict[str, Any]) -> list[str]:

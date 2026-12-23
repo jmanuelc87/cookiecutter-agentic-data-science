@@ -1,0 +1,114 @@
+{% set input, output = cookiecutter.input_resource, cookiecutter.output_resource %}
+{% set pair = cookiecutter.__r2r_pair %}
+{% set aligned = pair in ["I2I", "A2A"] %}
+{# These two demos are trained in the full tests and stay good with smaller samples. #}
+{% set small = pair in ["A2T", "I2A"] %}
+{% set pretrained = pair in ["T2T", "I2T", "A2T", "T2I"] %}
+  # Manifests with one row for each pair. Files are in the folders inputs and outputs next to the manifest.
+  raw_path: data/raw/manifest.csv
+  scoring_path: data/raw/scoring/manifest.csv
+
+# Limits for both sides. `make data` reports in reports/data_report.json what is resized or cut off.
+# AGENT:EXTEND resource-limits
+preprocessing:
+{% for side, kind in [["input", input], ["output", output]] %}
+  {{ side }}:
+{% if kind == "text" %}
+    # Longer texts are cut off. Accents, case and punctuation stay.
+    maximum_characters: 80
+    unicode_form: NFC
+    collapse_whitespace: true
+    lowercase: false
+{% elif kind == "image" %}
+    # Height and width must divide by 4. Other sizes are resized; pad adds borders, crop cuts off the
+    # edges and stretch distorts.
+    height: {{ 20 if small else 32 }}
+    width: {{ 20 if small else 32 }}
+    fit: pad
+    color_mode: RGB
+{% else %}
+    # The end of a longer sound is cut off, and a shorter one is filled with silence.
+    seconds: {{ 0.5 if small else 1.0 }}
+    sample_rate: 16000
+    mono: average
+    # The network sees a log-mel spectrogram. More bands and a smaller hop keep more detail.
+    mel_bands: 32
+    window: 1024
+    hop: 512
+{% endif %}
+{% endfor %}
+
+# AGENT:EXTEND network-architecture
+model:
+{% if pretrained %}
+  # scratch trains the small network below. pretrained starts from a Hugging Face model, after a person
+  # approved it and ran make fetch-model. README.md explains how to choose one.
+{% else %}
+  # Always scratch for {{ pair }}. CUSTOMIZE.md explains how to add a pretrained model.
+{% endif %}
+  source: scratch
+  width: 96
+  heads: 4
+  encoder_layers: 2
+  decoder_layers: {{ 2 if output == "text" else 1 }}
+{% if output != "text" %}
+  # Weight of the loss that teaches the encoder which output belongs to which input.
+  matching_weight: 0.3
+{% endif %}
+{% if aligned %}
+  # Input and output match {{ "pixel by pixel" if output == "image" else "moment by moment" }}, so the decoder also sees the input itself.
+  aligned_pairs: true
+{% endif %}
+{% if pretrained %}
+  pretrained:
+    model_id: null
+    # The full commit hash, never a name that can move, such as main.
+    revision: null
+{% if pair == "A2T" %}
+    # lora trains a small adapter, full changes the whole model.
+    mode: lora
+{% endif %}
+    # Size of the adapter.
+    rank: 8
+{% if pair == "T2T" %}
+    # Added before the input text, for example an instruction.
+    prompt: ""
+{% elif pair == "I2T" %}
+    # Question or instruction that belongs to every image, if the model needs one.
+    prompt: ""
+{% elif pair == "A2T" %}
+    # Language of the recordings, such as en. Leave empty if the model finds out itself.
+    language: null
+{% endif %}
+{% endif %}
+
+training:
+  steps: {{ 600 if pair in ["T2T", "A2T"] else 900 }}
+{% if pretrained %}
+  # Use a much smaller learning rate for a pretrained model, such as 0.0001.
+{% endif %}
+  learning_rate: {{ 0.0015 if output == "text" else 0.001 }}
+  weight_decay: 0.01
+  batch_size: 32
+  # Batches that are combined into one step, if a larger batch does not fit into memory.
+  gradient_accumulation: 1
+  # mixed uses fewer bits where possible, on CUDA only. full always uses 32 bits.
+  precision: mixed
+  # After this many steps, the model generates outputs for validation inputs and saves its state. The
+  # checkpoint with the best outputs is used.
+  checkpoint_interval: 300
+  validation_samples: 48
+  # Continue an interrupted run with the same settings and data.
+  resume: true
+
+generation:
+  seed: 0
+  batch_size: 32
+{% if output == "text" %}
+  # 0 always takes the most likely next byte. Higher values are more random.
+  temperature: 0.0
+{% else %}
+  # More steps are slower and a little better. A higher guidance follows the input more strictly.
+  steps: 16
+  guidance: 2.0
+{% endif %}

@@ -10,7 +10,8 @@ score or one group. The commands, reports and tasks are the same.
 - Numbers that were already calculated from images or recordings are `tabular`.
 - For text, start with `sklearn`. Use `pytorch` if you want deep learning or the simple model is not good enough.
 
-A project cannot combine two data types.
+A project cannot combine two data types. To turn one text, image or sound into another, use
+[Resource to resource](../r2r/index.md).
 
 ## Valid combinations
 
@@ -23,8 +24,7 @@ A project cannot combine two data types.
 
 `scripts/generate.py` rejects the others and names the closest valid choice.
 
-Not supported: object detection, segmentation, reading text in images, speech recognition, translation, text
-generation, fine-tuning of language models, identification of faces or speakers, video, streaming, and tools
+Not supported: object detection, segmentation, reading text in images, identification of faces or speakers, video, streaming, and tools
 for labeling.
 
 ## What is tested

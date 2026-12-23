@@ -1,3 +1,6 @@
+{% if cookiecutter.task == "r2r" %}
+{% include "tasks/r2r/tests/conftest.py" %}
+{% else %}
 """Shared fixtures. Tests use synthetic data in a temporary folder, never real data."""
 
 import shutil
@@ -177,3 +180,4 @@ def finished_run(tmp_path_factory: pytest.TempPathFactory) -> Paths:
         evaluation.run(paths)
     assert tracking.TOOL
     return paths
+{% endif %}

@@ -9,7 +9,7 @@ You need [uv](https://docs.astral.sh/uv/), Git and Make, on macOS with Apple Sil
 ```bash
 make setup      # install the dependencies
 make check      # lint, type check and test
-make pipeline   # validate data, build features, train and evaluate
+make pipeline   # {{ "check the pairs, split them, train and evaluate" if cookiecutter.task == "r2r" else "validate data, build features, train and evaluate" }}
 ```
 
 A new project runs on a small synthetic dataset, so this needs no accounts, servers or real data. The
@@ -25,7 +25,7 @@ Fill in `project_brief.yaml`, then work through `CUSTOMIZE.md`. Agents follow `A
 
 ```text
 configs/          training settings; evaluation settings (protected)
-data/             raw, external, interim and processed data; not in Git
+data/             raw, external, interim{{ ", processed and generated" if cookiecutter.task == "r2r" else " and processed" }} data; not in Git
 {% if cookiecutter.docs == "mkdocs" %}
 docs/             documentation site
 {% endif %}
@@ -41,12 +41,14 @@ The layout and conventions follow
 [Cookiecutter Data Science](https://cookiecutter-data-science.drivendata.org/): the pipeline can be
 repeated from raw data, raw data never changes, and shared notebook code moves into the package.
 
-{% if cookiecutter.data_type != "tabular" %}
+{% if cookiecutter.task == "r2r" %}
+{% include "tasks/r2r/docs/readme.md" %}
+{% elif cookiecutter.data_type != "tabular" %}
 {% include "data/media/docs/readme.md" %}
 {% endif %}
 ## How results stay honest
 
-{% include "tasks/" ~ cookiecutter.task ~ "/rules.md" if cookiecutter.data_type == "tabular" else "data/media/docs/rules.md" %}
+{% include "tasks/r2r/docs/rules.md" if cookiecutter.task == "r2r" else "tasks/" ~ cookiecutter.task ~ "/rules.md" if cookiecutter.data_type == "tabular" else "data/media/docs/rules.md" %}
 
 ## Tracking
 
@@ -68,7 +70,7 @@ W&B runs offline and stores runs and models in `.tracking/`, so no account is ne
 3. Upload earlier runs with `uv run --no-sync wandb sync .tracking/wandb/offline-run-*`.
 4. Set `WANDB_MODE=online` in `.env` to upload new runs directly.
 
-Raw data, data rows{% if cookiecutter.data_type != "tabular" %}, samples{% endif %} and source code are not uploaded. The model, its metadata, metrics and figures
+Raw data, data rows{% if cookiecutter.task == "r2r" %}, inputs, outputs{% elif cookiecutter.data_type != "tabular" %}, samples{% endif %} and source code are not uploaded. The model, its metadata, metrics and figures
 are.
 {% endif %}
 
@@ -81,7 +83,10 @@ make it the `champion`.{% if cookiecutter.tracking == "wandb" %} This links the 
 `dvc.yaml` defines the pipeline. DVC versions data and models, and {% if cookiecutter.tracking == "mlflow" %}MLflow{% else %}W&B{% endif %} keeps the history of
 experiments. Commit `dvc.yaml`, `dvc.lock` and `*.dvc` files to Git.
 
-{% if cookiecutter.data_type == "tabular" %}
+{% if cookiecutter.task == "r2r" %}
+- **Add raw data:** `uv run --no-sync dvc add data/raw/manifest.csv{% if cookiecutter.input_resource != "text" %} data/raw/inputs{% endif %}{% if cookiecutter.output_resource != "text" %} data/raw/outputs{% endif %}`. Each one is tracked
+  separately. Do not add all of `data/raw`, because Git tracks a file in it.
+{% elif cookiecutter.data_type == "tabular" %}
 - **Add raw data:** `uv run --no-sync dvc add data/raw/<file>`
 {% else %}
 - **Add raw data:** `uv run --no-sync dvc add data/raw/manifest.csv data/raw/files`. Do not add all of
@@ -133,9 +138,10 @@ To change the PyTorch version, find a CUDA index that has it on
 [pytorch.org](https://pytorch.org/get-started/locally/). Then, in one change to `pyproject.toml`:
 
 1. Set the new version in both the `cpu` and `gpu` groups.{% if cookiecutter.data_type in ["image", "audio"] %} Upgrade {{ "`torchvision`" if cookiecutter.data_type == "image" else "`torchaudio`" }} in the same change, to the
-   version that belongs to it.{% endif %}
+   version that belongs to it.{% elif cookiecutter.task == "r2r" and cookiecutter.__r2r_pair != "T2T" %} Upgrade the other `torch` packages there in the same
+   change, to the versions that belong to it.{% endif %}
 
-2. Replace `{{ cookiecutter._cuda_index }}` in the index name, its URL and {{ "every entry of " if cookiecutter.data_type in ["image", "audio"] }}`tool.uv.sources`.
+2. Replace `{{ cookiecutter._cuda_index }}` in the index name, its URL and {{ "every entry of " if cookiecutter.data_type in ["image", "audio"] or cookiecutter.task == "r2r" }}`tool.uv.sources`.
 3. Run `make setup` and `make check`, then `make setup-gpu` and `make gpu-check` on a GPU machine.
 {% endif %}
 {% if cookiecutter.docs == "mkdocs" %}
