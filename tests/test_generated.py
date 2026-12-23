@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 import yaml
-from helpers import COMBINATIONS, combination_id, generate_project
+from helpers import COMBINATIONS, LICENSES, combination_id, generate_project
 
 MODULE = "test_project"
 COMMON_FILES = {
@@ -57,6 +57,7 @@ COMMON_FILES = {
     ),
 }
 OPTION_FILES = {
+    **{name: {"LICENSE"} for name in LICENSES if name != "none"},
     "pytorch": {f"{MODULE}/modeling/network.py", "tests/test_network.py"},
     "dvc": {"dvc.yaml", ".dvcignore", ".dvc/config", ".dvc/.gitignore"},
     "mkdocs": {
@@ -78,7 +79,10 @@ OPTION_FILES = {
 }
 # Words that may only appear if the option was chosen.
 OPTION_WORDS = {
-    "classification": r"classif|roc_|probabilit|confusion|decision_threshold|churn|log_loss",
+    "MIT": r"\bMIT License|\"MIT\"",
+    "Apache-2.0": r"apache",
+    "MITNC-1.0": r"MITNC|no claude|anthropic",
+    "classification": r"classif(?!iers = \[\"Private ::)|roc_|probabilit|confusion|decision_threshold|churn|log_loss",
     "regression": r"regressor|rmse|residual|r2_score|\bridge\b|next_month",
     "pytorch": r"torch|cuda|\bmps\b|lightning\.ai|\bgpu-|neural|network\.py",
     "mlflow": r"mlflow",
@@ -143,7 +147,8 @@ def test_syntax_and_style(generated: tuple[Path, set[str]]) -> None:
             assert isinstance(yaml.safe_load(text), dict)
         elif path.suffix == ".json":
             json.loads(text)
-        assert text.endswith("\n") or not text, path
+        # LICENSE keeps the official text, byte for byte; test_license.py compares it.
+        assert text.endswith("\n") or not text or path.name == "LICENSE", path
     for command in (["check"], ["format", "--check"]):
         result = subprocess.run(
             ["ruff", *command, "--no-cache", "."], cwd=project, capture_output=True, text=True

@@ -66,14 +66,15 @@ Start with `project_brief.yaml`. The tests use its columns, so the brief, `SCHEM
 
 ## `data-dictionary`
 
-- **Goal:** every raw column and every feature is explained.
+- **Goal:** every raw column and every feature is explained, and every dataset has its source and its
+  license or terms of use.
 - **Files:** `references/data-dictionary.md`
-- **Constraints:** never include real data rows.
+- **Constraints:** never include real data rows. Ask the user for terms you cannot find.
 - **Done when:** `make test` passes, because a test compares it with `SCHEMA`.
 
 ## `model-card`
 
-- **Goal:** intended use, data, limits and risks of the real model are described.
+- **Goal:** intended use, data, data terms, limits and risks of the real model are described.
 - **Files:** `reports/model-card.md`
 - **Constraints:** refer to `reports/run.json` instead of typing metrics.
 - **Done when:** {% if cookiecutter.docs == "mkdocs" %}`make docs` passes and {% endif %}no sentence about the demo remains.

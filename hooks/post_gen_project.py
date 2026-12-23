@@ -1,9 +1,21 @@
-"""Remove the files that the chosen options do not need."""
+"""Write the license and remove the files that the chosen options do not need."""
 
 import shutil
 from pathlib import Path
 
 MODULE = Path("{{ cookiecutter.__module_name }}")
+LICENSE = "{{ cookiecutter.license }}"
+LICENSE_TEXTS = Path("licenses")
+# Rendering a list gives a Python literal, whatever quotes the text contains.
+[COPYRIGHT] = {{[cookiecutter.__copyright]}}
+
+if LICENSE != "none":
+    # Only the copyright line of the official text changes. Apache 2.0 has no such line.
+    lines = (LICENSE_TEXTS / f"{LICENSE}.txt").read_bytes().splitlines(keepends=True)
+    notice = f"{COPYRIGHT}\n".encode()
+    text = b"".join(notice if line.startswith(b"Copyright (c) ") else line for line in lines)
+    Path("LICENSE").write_bytes(text)
+shutil.rmtree(LICENSE_TEXTS)
 
 UNUSED = {
     "no DVC": (

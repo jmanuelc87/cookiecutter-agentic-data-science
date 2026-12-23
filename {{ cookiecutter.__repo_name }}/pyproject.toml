@@ -5,6 +5,13 @@ description = "{{ cookiecutter.__description_quoted }}"
 readme = "README.md"
 authors = [{ name = "{{ cookiecutter.__author_name_quoted }}" }]
 requires-python = "=={{ cookiecutter.python_version }}.*"
+{% if cookiecutter.license == "none" %}
+# No license is granted. PyPI rejects packages that have this line.
+classifiers = ["Private :: Do Not Upload"]
+{% else %}
+license = "{{ cookiecutter.__license_id }}"
+license-files = ["LICENSE"]
+{% endif %}
 dependencies = [
   "joblib>=1.5",
   "matplotlib>=3.10",

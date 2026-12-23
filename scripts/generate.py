@@ -94,6 +94,19 @@ def check_names(resolved: dict[str, Any]) -> None:
     raise AnswersError(f"project_name: the derived package name '{name}' {reason}")
 
 
+def check_copyright(resolved: dict[str, Any]) -> None:
+    """Check the copyright holder; the pre-generation hook applies the same rules."""
+    holder = resolved["copyright_holder"].strip()
+    if len(holder.splitlines()) > 1:
+        raise AnswersError("copyright_holder: must be on one line")
+    is_placeholder = holder.strip("<>[]{} ").casefold() in resolved["_placeholder_holders"]
+    if resolved["license"] != "none" and is_placeholder:
+        raise AnswersError(
+            f"copyright_holder: {holder!r} is not a name. The license {resolved['license']} needs "
+            "the person or organization that holds the copyright"
+        )
+
+
 def template_commit() -> str | None:
     """Return the template's commit, marked `-dirty` if it has local changes."""
 
@@ -119,7 +132,8 @@ def generate(answers: dict[str, Any], resolved: dict[str, Any], output_dir: Path
             cookiecutter(
                 str(TEMPLATE),
                 no_input=True,
-                extra_context=answers,
+                # The year is resolved once, so the project and its record always agree.
+                extra_context=answers | {"copyright_year": resolved["copyright_year"]},
                 output_dir=str(output_dir),
                 default_config={"replay_dir": folder},  # type: ignore[arg-type]
             )
@@ -149,6 +163,7 @@ def main() -> int:
             raise AnswersError("\n".join(problems))
         resolved = complete_answers(answers)
         check_names(resolved)
+        check_copyright(resolved)
         project = output_dir / resolved["__repo_name"]
         if project.exists():
             raise AnswersError(f"project_name: {project} already exists; nothing was changed")

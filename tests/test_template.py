@@ -46,12 +46,17 @@ def test_agent_instructions() -> None:
             assert f"`{choice}`" in text
 
 
-def test_example_answers(tmp_path: Path) -> None:
-    text = (TEMPLATE / "examples" / "answers.json").read_text(encoding="utf-8")
+@pytest.mark.parametrize(
+    ("example", "name", "licensed"),
+    [("answers", "customer-churn", False), ("answers-with-license", "house-prices", True)],
+)
+def test_example_answers(example: str, name: str, licensed: bool, tmp_path: Path) -> None:
+    text = (TEMPLATE / "examples" / f"{example}.json").read_text(encoding="utf-8")
     result = run_wrapper(text, tmp_path)
     assert result.returncode == 0, result.stderr
     project = Path(result.stdout.strip())
-    assert project == tmp_path.resolve() / "out" / "customer-churn"
+    assert project == tmp_path.resolve() / "out" / name
+    assert (project / "LICENSE").exists() == licensed
     record = (project / ".template-answers.json").read_text(encoding="utf-8")
     assert str(tmp_path) not in record and str(TEMPLATE) not in record
     content = json.loads(record)
@@ -80,6 +85,7 @@ def test_dry_run_creates_nothing(tmp_path: Path) -> None:
         ({"project_name": ""}, ["project_name", "Valid values"]),
         ({"project_name": "2024 sales"}, ["project_name", "2024_sales", "identifier"]),
         ({"project_name": "Class"}, ["project_name", "keyword"]),
+        ({"project_name": "License"}, ["project_name", "clashes"]),
         ({"project_name": "Data"}, ["project_name", "clashes"]),
         ({"project_name": "¡!"}, ["project_name", "identifier"]),
         ({"_torch_version": "1.0"}, ["_torch_version", "unknown option"]),
@@ -164,11 +170,12 @@ def test_special_characters(
     site = yaml.safe_load((project / "mkdocs.yml").read_text(encoding="utf-8"))
     assert (site["site_name"], site["site_description"]) == (name, description)
     owners = (project / ".github/CODEOWNERS").read_text(encoding="utf-8").splitlines()
-    assert len(owners) == 6
+    assert len(owners) == 7
     for line in owners:
         path, assigned = line.split()
         assert assigned == owner
-        assert (project / path.lstrip("/")).exists()
+        # The rule also covers a LICENSE that is added later.
+        assert path == "/LICENSE" or (project / path.lstrip("/")).exists()
     for command in (["check"], ["format", "--check"]):
         style = subprocess.run(
             ["ruff", *command, "--no-cache", "."], cwd=project, capture_output=True, text=True

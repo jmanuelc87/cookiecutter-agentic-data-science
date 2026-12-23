@@ -1,5 +1,7 @@
 site_name: "{{ cookiecutter.__project_name_quoted }}"
 site_description: "{{ cookiecutter.__description_quoted }}"
+# The footer is HTML, so special characters are escaped.
+copyright: "{{ cookiecutter.__copyright | e | replace('\\', '\\\\') }} | {{ cookiecutter.__license_name }}"
 
 theme:
   name: mkdocs

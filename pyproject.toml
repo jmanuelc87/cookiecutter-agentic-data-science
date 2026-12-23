@@ -1,6 +1,6 @@
 [project]
 name = "cookiecutter-agentic-data-science"
-version = "1.0.0"
+version = "1.1.0"
 description = "Agent-friendly Cookiecutter template for tabular machine learning projects."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -21,8 +21,8 @@ select = ["B", "E", "F", "I", "N", "PTH", "RUF", "SIM", "UP", "W"]
 ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]
-# Cookiecutter renders this value before the hook runs.
-"hooks/pre_gen_project.py" = ["F821"]
+# Cookiecutter renders these values before the hooks run.
+"hooks/*.py" = ["F821"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

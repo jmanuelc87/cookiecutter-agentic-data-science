@@ -30,6 +30,13 @@ It is compared with a dummy model.
 `reports/run.json` holds the metrics of the last run and `reports/error_analysis.json` the errors by
 segment. Do not copy numbers into this file.
 
+## License and data terms
+
+- **Project license:** {{ cookiecutter.__license_name }}
+- **Copyright:** {{ cookiecutter.__copyright }}
+- **Data terms:** the synthetic demo data has no third-party terms. The data dictionary lists the
+  source and terms of each dataset.
+
 ## Limits and risks
 
 - Synthetic data says nothing about real performance.

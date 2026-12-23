@@ -1,10 +1,14 @@
-"""Stop before writing files if the package name cannot work."""
+"""Stop before writing files if the package name or the copyright cannot work."""
 
 import keyword
 import sys
 
 MODULE_NAME = "{{ cookiecutter.__module_name }}"
 RESERVED = {{cookiecutter._reserved_module_names}}
+LICENSE = "{{ cookiecutter.license }}"
+# Rendering a list gives a Python literal, whatever quotes the text contains.
+HOLDER, YEAR = {{[cookiecutter.copyright_holder, cookiecutter.copyright_year]}}
+PLACEHOLDERS = {{cookiecutter._placeholder_holders}}
 
 
 def problem(name: str) -> str | None:
@@ -18,6 +22,20 @@ def problem(name: str) -> str | None:
     return None
 
 
+def copyright_problem(holder: str, year: str) -> str | None:
+    """Explain why the copyright line cannot be used, if it cannot."""
+    if len(year) != 4 or not (year.isascii() and year.isdigit()):
+        return "copyright_year: must have four digits"
+    if len(holder.strip().splitlines()) > 1:
+        return "copyright_holder: must be on one line"
+    if LICENSE != "none" and holder.strip("<>[]{} ").casefold() in PLACEHOLDERS:
+        return f"copyright_holder: the license {LICENSE} needs the name of the copyright holder"
+    return None
+
+
 if message := problem(MODULE_NAME):
     print(f"project_name: the package name '{MODULE_NAME}' {message}.", file=sys.stderr)
+    raise SystemExit(1)
+if message := copyright_problem(HOLDER, YEAR):
+    print(f"{message}.", file=sys.stderr)
     raise SystemExit(1)

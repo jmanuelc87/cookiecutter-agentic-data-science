@@ -1,13 +1,17 @@
 """Slow checks: install generated projects and run their Make commands."""
 
+import email
+import html
 import json
 import shutil
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
 from helpers import (
     COMBINATIONS,
+    LICENSES,
     NO_NETWORK,
     OPTIONS,
     TEMPLATE,
@@ -26,6 +30,10 @@ def test_full_combinations_are_balanced() -> None:
     assert len(FULL) == 8
     core = ("framework", "tracking", "data_versioning")
     assert len({tuple(answers[name] for name in core) for answers in FULL}) == 8
+    for name in LICENSES:
+        chosen = [answers for answers in FULL if answers["license"] == name]
+        assert {answers["framework"] for answers in chosen} == {"sklearn", "pytorch"}
+        assert {answers["docs"] for answers in chosen} == {"mkdocs", "none"}
     for option in ("task", "docs"):
         for value in OPTIONS[option]:
             chosen = [answers["framework"] for answers in FULL if answers[option] == value]
@@ -46,6 +54,8 @@ def test_project_works_before_customization(answers: dict[str, str], tmp_path: P
     environment = clean_environment(home)
     run("make setup", project, environment)
     assert (project / ".git").exists() == (answers["data_versioning"] == "dvc")
+
+    check_wheel(project, environment, answers["license"])
 
     environment |= NO_NETWORK
     run("make check", project, environment)
@@ -69,6 +79,27 @@ def test_project_works_before_customization(answers: dict[str, str], tmp_path: P
         assert "needs online mode" in run("make promote", project, environment, fails=True)
     else:
         assert "needs a person" in run("make promote", project, environment, fails=True)
+
+
+def check_wheel(project: Path, environment: dict[str, str], name: str) -> None:
+    output = project.parent / "wheel"
+    run(f"uv build --wheel --quiet --out-dir {output}", project, environment)
+    [wheel] = output.glob("*.whl")
+    with zipfile.ZipFile(wheel) as archive:
+        contents = {Path(item).name: item for item in archive.namelist()}
+        metadata = email.message_from_bytes(archive.read(contents["METADATA"]))
+        classifiers = metadata.get_all("Classifier", [])
+        assert not [text for text in classifiers if text.startswith("License ::")]
+        if name == "none":
+            assert "LICENSE" not in contents
+            assert metadata["License-Expression"] is None and metadata["License-File"] is None
+            assert "Private :: Do Not Upload" in classifiers
+        else:
+            identifier = "LicenseRef-MITNC-1.0" if name == "MITNC-1.0" else name
+            assert metadata["License-Expression"] == identifier
+            assert metadata.get_all("License-File") == ["LICENSE"]
+            assert archive.read(contents["LICENSE"]) == (project / "LICENSE").read_bytes()
+            assert not classifiers
 
 
 def check_docs(project: Path, environment: dict[str, str]) -> None:
@@ -98,7 +129,14 @@ def check_dvc(project: Path, environment: dict[str, str]) -> None:
 
 @pytest.mark.full
 def test_docs_need_only_their_own_dependencies(tmp_path: Path) -> None:
-    project = generate_project(tmp_path, framework="pytorch")
+    holder = 'Peña, "Núñez" & O\'Neil <b>'
+    project = generate_project(
+        tmp_path,
+        framework="pytorch",
+        license="MIT",
+        copyright_holder=holder,
+        copyright_year="2025",
+    )
     environment = clean_environment(tmp_path)
     run("uv sync --only-group docs", project, environment)
     installed = run("uv pip list", project, environment)
@@ -106,6 +144,8 @@ def test_docs_need_only_their_own_dependencies(tmp_path: Path) -> None:
     run("make docs", project, environment | NO_NETWORK)
     api = (project / "site/api/index.html").read_text(encoding="utf-8")
     assert "TabularEstimator" in api and "check_no_leakage" in api
+    assert "O'Neil <b>" not in api
+    assert f"Copyright (c) 2025 {holder} | MIT License" in html.unescape(api)
 
 
 # Each change breaks one rule in the generated code; its guardrail tests must notice.
