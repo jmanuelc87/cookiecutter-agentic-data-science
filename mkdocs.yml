@@ -1,6 +1,6 @@
 # Settings of the template's own site. Zensical reads this file.
 site_name: Agentic Data Science Template
-site_description: A Cookiecutter template for tabular machine learning projects that AI agents and people build together.
+site_description: A Cookiecutter template for machine learning projects that AI agents and people build together.
 site_url: https://jmanuelc87.github.io/cookiecutter-agentic-data-science/
 repo_url: https://github.com/jmanuelc87/cookiecutter-agentic-data-science
 repo_name: cookiecutter-agentic-data-science

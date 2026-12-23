@@ -6,6 +6,11 @@ business_problem: "Customers cancel before the retention team notices that they 
 decision_supported: "Which 200 customers the retention team calls each month."  # [person]
 
 target_column: cancelled_next_month  # [person]
+positive_class: 1  # [person] the customer cancels
+classes: null
+error_costs:  # [person] a lost customer costs more than a call
+  false_positive: 1
+  false_negative: 5
 id_columns: [customer_id, snapshot_month]  # [person]
 prediction_time: "On the first day of each month, before the calls are planned."  # [person]
 unavailable_at_prediction: [cancellation_reason, refund_amount]  # [agent] found in the column list

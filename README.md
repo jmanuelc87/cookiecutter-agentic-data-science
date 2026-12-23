@@ -1,8 +1,9 @@
 # Agentic Data Science Template
 
-A [Cookiecutter](https://cookiecutter.readthedocs.io/) template that creates tabular machine learning projects for
-AI agents and people. A new project already trains, evaluates and documents a small model on synthetic data. It
-contains written instructions for the agent, or person, who adapts it to real data.
+A [Cookiecutter](https://cookiecutter.readthedocs.io/) template that creates machine learning projects for AI agents and
+people: classification, regression, forecasting, anomaly detection and clustering. A new project already trains,
+evaluates and documents a small model on synthetic data. It contains written instructions for the agent, or person, who
+adapts it to real data.
 
 **Documentation:** <https://jmanuelc87.github.io/cookiecutter-agentic-data-science/>
 
@@ -46,6 +47,9 @@ Each one has a request to paste, the answers and a completed project brief:
 - [Customer churn](examples/customer-churn/): the simplest start
 - [Store sales](examples/store-sales/): a neural network, with an optional GPU
 - [Customer segments](examples/customer-segments/): the smallest project
+
+The `.json` files in `examples/` are starting answers for each task.
+[All options](docs/all-options.md#task) compares the tasks.
 
 ## Contribute
 

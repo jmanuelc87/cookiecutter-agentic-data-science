@@ -19,7 +19,7 @@ On a machine with an NVIDIA GPU, run `make setup-gpu` instead of `make setup`, t
 replaces the GPU build of PyTorch with the CPU build.
 
 {% endif %}
-Facts about the project, such as the target and the metric, are in `project_brief.yaml`. Training
+Facts about the project, such as the metric and the split strategy, are in `project_brief.yaml`. Training
 settings are in `configs/training.yaml`. Run `make` to list all commands.
 
 ## Tracking

@@ -1,6 +1,6 @@
 # Agentic Data Science Template
 
-This [Cookiecutter](https://cookiecutter.readthedocs.io/) template creates a tabular machine learning
+This [Cookiecutter](https://cookiecutter.readthedocs.io/) template creates a machine learning
 project that already runs on synthetic data, with written instructions for the AI agent, or person, who
 adapts it to real data.
 

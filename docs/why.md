@@ -34,9 +34,11 @@ no test can tell whether the target is the right one. A person must still review
 
 ## When not to use it
 
-The template is for **tabular data** and predicts **a category or a number**. Choose something else if you need:
+The template is for **data in tables**, and has five [tasks](all-options.md#task): classification, regression,
+forecasting, anomaly detection and clustering. Choose something else if you need:
 
-- time series forecasting models, clustering, or models for images or text
+- models for images or text
+- several targets for each row, probabilistic forecasts, or anomalies within sequences
 - a service that answers predictions online, or a Docker image
 - automatic searches over many settings
 - Windows, or a Mac with an Intel processor

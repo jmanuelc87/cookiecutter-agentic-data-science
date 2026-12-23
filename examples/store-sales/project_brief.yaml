@@ -6,6 +6,10 @@ business_problem: "Stores receive too much or too little stock."  # [person]
 decision_supported: "How many deliveries each store gets in the coming week."  # [person]
 
 target_column: sales_next_week  # [person]
+target_unit: "US dollars per week"  # [person]
+valid_range:
+  minimum: 0  # [person] sales are never negative
+  maximum: null
 id_columns: [store_id, week_start]  # [person]
 prediction_time: "Every Sunday evening, for the week that starts on Monday."  # [person]
 unavailable_at_prediction: [visitors_next_week]  # [agent] found in the column list

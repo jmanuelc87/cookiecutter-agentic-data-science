@@ -7,9 +7,9 @@ company wants to predict the sales of each store for the coming week, and to try
 
 !!! note "This is a regression, not a forecasting model"
 
-    The template does not support time series forecasting. This case works because the table already has one row for
-    each store and week, with the sales of earlier weeks as columns. The model predicts one number for each row. If
-    your data does not look like this, use a forecasting library instead.
+    This table already has one row for each store and week, with the sales of earlier weeks as columns. The model
+    predicts one number for each row. If your data is only a series of past values, choose the `forecasting`
+    [task](../all-options.md#task) instead.
 
 ## Ask an agent
 

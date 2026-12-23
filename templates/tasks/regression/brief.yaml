@@ -1,0 +1,6 @@
+target_column: demo_next_month_spend
+target_unit: "DEMO: euros"
+# Smallest and largest possible value of the target. Leave one empty if there is no limit.
+valid_range:
+  minimum: 0
+  maximum: null

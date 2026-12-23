@@ -60,16 +60,37 @@ uv installs this version if you do not have it.
 
 --8<-- "generated/options/task.md"
 
-Classification supports two or more classes. Metrics for the brief are `roc_auc`, `average_precision`, `f1`,
-`accuracy`, `balanced_accuracy` and `log_loss`. Regression supports `r2`, `mae` and `rmse`.
+| `task` | Use it to | Models | Compared with |
+|---|---|---|---|
+| `classification` | predict one of two or more categories for each row | logistic regression, trees or a network | class frequencies |
+| `regression` | predict a number for each row | linear model, trees or a network | training median |
+| `forecasting` | predict the next periods of one or many related series | gradient boosting or a network on past values | last value, seasonal naive |
+| `anomaly_detection` | find unusual rows, with or without labels for evaluation | Isolation Forest or an autoencoder | robust z-score, random scores |
+| `clustering` | discover groups of rows | k-means | the same model on shuffled data |
 
-Forecasting models and clustering are not supported.
+Each project has one task, and contains nothing of the others. Choose with care: it cannot be changed
+later. [Choose a task](https://github.com/jmanuelc87/cookiecutter-agentic-data-science/blob/main/AGENTS.md#choose-a-task)
+helps with unclear cases. Not supported: several targets or labels
+per row, probabilistic or hierarchical forecasts, anomalies within sequences, and text or images.
+
+Without labels, anomalies are findings for a person to review, and so are the groups of a clustering
+project. Their results never claim to be proven.
+
+Metrics for the brief:
+
+| `task` | `primary_metric` |
+|---|---|
+| `classification` | `roc_auc`, `average_precision`, `f1`, `accuracy`, `balanced_accuracy`, `log_loss`, `mean_cost` |
+| `regression` | `r2`, `mae`, `rmse` |
+| `forecasting` | `mae`, `rmse`, `wape`, `mase` |
+| `anomaly_detection` | with labels `average_precision`, `precision_at_budget`, `recall_at_budget`; without labels `seed_stability`, `resample_stability` |
+| `clustering` | `silhouette`, `davies_bouldin`, `stability` |
 
 ## `framework`
 
 --8<-- "generated/options/framework.md"
 
-With `pytorch`, the project also gets `make setup-gpu` and `make gpu-check`. PyTorch projects still use scikit-learn
+`pytorch` is not available for `clustering`. With `pytorch`, the project also gets `make setup-gpu` and `make gpu-check`. PyTorch projects still use scikit-learn
 for preprocessing and metrics.
 
 ## `tracking`

@@ -48,7 +48,7 @@ def test_stored_texts_match_their_checksums() -> None:
 def test_licenses_rotate_over_the_combinations() -> None:
     for name in LICENSES:
         chosen = [answers for answers in COMBINATIONS if answers["license"] == name]
-        assert len(chosen) == 8
+        assert len(chosen) == 18
         for option in ("framework", "docs"):
             assert {answers[option] for answers in chosen} == set(OPTIONS[option])
 

@@ -1,0 +1,15 @@
+{
+  "project_name": "Store Sales Forecast",
+  "description": "Forecast the daily sales of every store for the next week.",
+  "author_name": "Data Science Team",
+  "github_owner": "",
+  "python_version": "3.12",
+  "task": "forecasting",
+  "framework": "sklearn",
+  "tracking": "mlflow",
+  "data_versioning": "dvc",
+  "docs": "mkdocs",
+  "license": "none",
+  "copyright_holder": "Data Science Team",
+  "copyright_year": "2026"
+}

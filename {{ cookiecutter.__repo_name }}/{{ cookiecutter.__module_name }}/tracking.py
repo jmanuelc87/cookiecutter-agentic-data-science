@@ -383,13 +383,9 @@ def main() -> int:
     try:
         brief = load_brief(paths)
         record = check_promotion(paths, brief)
-        result = record["result"]
-        print(
-            f"Model:    {record['selected_model']}, version {record['tracking']['model_version']}"
-        )
-        print(f"Test {result['primary_metric']}: {result['score']:.4f}")
-        print(f"Minimum:  {result['minimum_score']} (met: {result['meets_minimum']})")
-        print(f"Beats all baselines: {result['beats_baselines']}")
+        print(f"Model: {record['selected_model']}, version {record['tracking']['model_version']}")
+        for name, value in record["result"].items():
+            print(f"{name.replace('_', ' ').capitalize()}: {value}")
         if not sys.stdin.isatty():
             raise TrackingError("promotion needs a person to confirm it in an interactive terminal")
         if input(f"Type '{CHAMPION}' to promote this model: ").strip() != CHAMPION:

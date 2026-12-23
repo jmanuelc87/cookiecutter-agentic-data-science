@@ -173,7 +173,7 @@ def project_fragments() -> dict[str, str]:
             fragments[f"output/{name}.txt"] = f"{check}\n{generate}"
             fragments[f"trees/{name}.txt"] = tree(root / name)
             fragments[f"output/{name}-make.txt"] = run("make", root / name, root)
-        wrong = {"project_name": "Customer Churn", "framwork": "pytorch", "task": "forecasting"}
+        wrong = {"project_name": "Customer Churn", "framwork": "pytorch", "task": "ranking"}
         (root / "answers.json").write_text(json.dumps(wrong), encoding="utf-8")
         fragments["output/wrong-answers.txt"] = run(
             "uv run scripts/generate.py --answers ../answers.json --dry-run",

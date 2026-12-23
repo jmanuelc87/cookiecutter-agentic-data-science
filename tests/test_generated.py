@@ -1,4 +1,4 @@
-"""Fast checks of all 32 option combinations. Nothing is installed."""
+"""Fast checks of all 72 option combinations. Nothing is installed."""
 
 import ast
 import json
@@ -36,7 +36,7 @@ COMMON_FILES = {
     "tests/conftest.py",
     *(
         f"tests/test_{name}.py"
-        for name in ("brief", "dataset", "guardrails", "pipeline", "tracking")
+        for name in ("brief", "dataset", "evaluation", "guardrails", "pipeline", "tracking")
     ),
     *(
         f"{MODULE}/{name}.py"
@@ -78,12 +78,19 @@ OPTION_FILES = {
     },
 }
 # Words that may only appear if the option was chosen.
-OPTION_WORDS = {
+OPTION_WORDS: dict[str | tuple[str, ...], str] = {
     "MIT": r"\bMIT License|\"MIT\"",
     "Apache-2.0": r"apache",
     "MITNC-1.0": r"MITNC|no claude|anthropic",
     "classification": r"classif(?!iers = \[\"Private ::)|roc_|probabilit|confusion|decision_threshold|churn|log_loss",
-    "regression": r"regressor|rmse|residual|r2_score|\bridge\b|next_month",
+    "regression": r"residual|r2_score|\br2\b|\bridge\b|next_month",
+    "forecasting": r"forecast|horizon|\blag_|\bmase\b|\bwape\b|season|naive|backtest|time.?series(?!split)",
+    "anomaly_detection": r"anomal|isolation|z_score|z-score|alert|unusual|autoencoder|review_list",
+    "clustering": r"cluster|silhouette|k_means|k-means|kmeans|davies|group_size|group_profile|centers",
+    # Several tasks share these words.
+    ("regression", "forecasting"): r"regressor|rmse",
+    ("classification", "anomaly_detection"): r"average_precision|threshold",
+    ("classification", "regression"): r"TabularEstimator|baseline_dummy|tenure",
     "pytorch": r"torch|cuda|\bmps\b|lightning\.ai|\bgpu-|neural|network\.py",
     "mlflow": r"mlflow",
     "wandb": r"wandb|w&b|weights & biases",
@@ -118,7 +125,11 @@ def test_files(generated: tuple[Path, set[str]]) -> None:
 
 def test_nothing_remains_from_other_options(generated: tuple[Path, set[str]]) -> None:
     project, chosen = generated
-    forbidden = "|".join(words for option, words in OPTION_WORDS.items() if option not in chosen)
+    forbidden = "|".join(
+        words
+        for options, words in OPTION_WORDS.items()
+        if not chosen & ({options} if isinstance(options, str) else {*options})
+    )
     found = []
     for path in files(project):
         name = path.relative_to(project).as_posix()
@@ -187,7 +198,7 @@ def test_make_commands(generated: tuple[Path, set[str]]) -> None:
 
 
 def test_extension_points_match_customize(generated: tuple[Path, set[str]]) -> None:
-    project, _ = generated
+    project, chosen = generated
     marked = [
         match
         for path in files(project)
@@ -200,7 +211,7 @@ def test_extension_points_match_customize(generated: tuple[Path, set[str]]) -> N
     sections = re.split(r"^## `([a-z-]+)`$", customize, flags=re.MULTILINE)
     described: dict[str, Any] = dict(zip(sections[1::2], sections[2::2], strict=True))
     assert sorted(marked) == sorted(described)
-    assert len(described) == 8
+    assert len(described) == (9 if "clustering" in chosen else 8)
     for text in described.values():
         for part in ("Goal", "Files", "Constraints", "Done when"):
             assert f"- **{part}:**" in text

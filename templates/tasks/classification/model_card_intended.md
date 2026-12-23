@@ -1,0 +1,1 @@
+- **Predicts:** whether a fictional customer cancels, with a probability for each class.

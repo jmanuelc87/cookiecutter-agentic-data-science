@@ -1,9 +1,25 @@
 """Load and validate `project_brief.yaml`."""
 
+{% set task = cookiecutter.task %}
 import sys
+{% if task == "forecasting" %}
+from collections import Counter
+from typing import Any, Literal, Self
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+from pydantic import Field, ValidationError, field_validator, model_validator
+{% elif task == "regression" %}
+from collections import Counter
 from typing import Any, Literal, Self
 
 from pydantic import Field, ValidationError, model_validator
+{% else %}
+from collections import Counter
+from typing import Annotated, Any, Literal, Self
+
+from pydantic import Field, ValidationError, model_validator
+{% endif %}
 
 from .config import Paths, StrictModel, load_yaml
 
@@ -11,13 +27,18 @@ DEMO_TEXT = "DEMO:"
 DEMO_COLUMN = "demo_"
 DEMO_SENSITIVITY = "synthetic"
 
-{% if cookiecutter.task == "classification" %}
-Metric = Literal["roc_auc", "average_precision", "f1", "accuracy", "balanced_accuracy", "log_loss"]
+{% include "tasks/" ~ cookiecutter.task ~ "/brief_types.py" %}
+
+
+{% if task == "forecasting" %}
+class SplitBrief(StrictModel):
+    """How the data is divided. Forecasting always trains on the past and tests on the future."""
+
+    strategy: Literal["time"]
+    column: str = Field(min_length=1)
+
+
 {% else %}
-Metric = Literal["r2", "mae", "rmse"]
-{% endif %}
-
-
 class SplitBrief(StrictModel):
     """How rows are divided between training and test data."""
 
@@ -33,6 +54,7 @@ class SplitBrief(StrictModel):
         return self
 
 
+{% endif %}
 class ExternalServices(StrictModel):
     """What may leave this machine. A person must decide this."""
 
@@ -47,12 +69,19 @@ class Brief(StrictModel):
     status: Literal["demo", "ready"]
     business_problem: str = Field(min_length=1)
     decision_supported: str = Field(min_length=1)
-    target_column: str = Field(min_length=1)
+{% include "tasks/" ~ task ~ "/brief_fields.py" %}
+{% if task != "forecasting" %}
     id_columns: list[str] = Field(min_length=1)
+{% endif %}
     prediction_time: str = Field(min_length=1)
     unavailable_at_prediction: list[str]
     primary_metric: Metric
+{% if task in ["anomaly_detection", "clustering"] %}
+    minimum_score: float | None
+    reviewer: str | None
+{% else %}
     minimum_score: float
+{% endif %}
     split: SplitBrief
     data_sensitivity: Literal["synthetic", "public", "internal", "confidential", "restricted"]
     external_services: ExternalServices
@@ -60,15 +89,39 @@ class Brief(StrictModel):
 
     @model_validator(mode="after")
     def _columns_have_one_role(self) -> Self:
-        roles = [self.target_column, *self.id_columns, *self.unavailable_at_prediction]
-        if len(set(roles)) != len(roles):
-            raise ValueError(
-                "target_column, id_columns and unavailable_at_prediction must not overlap"
-            )
-        if self.split.column in {self.target_column, *self.unavailable_at_prediction}:
-            raise ValueError("split.column cannot be the target or an unavailable column")
+        roles = Counter(
+            [
+                *self.outcome_columns,
+                *self.id_columns,
+                *self.unavailable_at_prediction,
+{% if task == "forecasting" %}
+                *self.known_in_advance,
+{% elif task == "clustering" %}
+                *self.features,
+{% endif %}
+            ]
+        )
+        if repeated := sorted(name for name, count in roles.items() if count > 1):
+            raise ValueError(f"these columns are named more than once: {repeated}")
+{% if task == "forecasting" %}
+        if self.split.column != self.time_column:
+            raise ValueError("split.column must be the time_column")
+{% else %}
+        if self.split.column in {*self.outcome_columns, *self.unavailable_at_prediction}:
+            raise ValueError("split.column cannot be an outcome or unavailable column")
+{% endif %}
         return self
 
+{% include "tasks/" ~ task ~ "/brief_checks.py" %}
+
+{% if task in ["anomaly_detection", "clustering"] %}
+    @model_validator(mode="after")
+    def _has_acceptance_rule(self) -> Self:
+        if self.minimum_score is None and not self.reviewer:
+            raise ValueError("set minimum_score, reviewer or both, so results can be accepted")
+        return self
+
+{% endif %}
     @model_validator(mode="after")
     def _ready_has_no_demo_values(self) -> Self:
         if self.status == "ready":
@@ -80,7 +133,7 @@ class Brief(StrictModel):
     @property
     def non_feature_columns(self) -> set[str]:
         """Columns that must never be used as model inputs."""
-        columns = {self.target_column, *self.id_columns, *self.unavailable_at_prediction}
+        columns = {*self.outcome_columns, *self.id_columns, *self.unavailable_at_prediction}
         if self.split.column:
             columns.add(self.split.column)
         return columns

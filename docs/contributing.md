@@ -21,6 +21,7 @@ uv sync
 | `scripts/generate.py` | checks the answers and generates a project |
 | `hooks/` | checks before, and cleaning after, the generation |
 | `{{ cookiecutter.__repo_name }}/` | the files of the generated projects |
+| `templates/` | code of each task, and code that several tasks share |
 | `examples/` | example answers, and the cases on this site |
 | `docs/` | this site |
 
@@ -60,15 +61,31 @@ To add a value to an existing option, follow the same steps.
 
 ### Add a task
 
-A task, such as forecasting, is a value of the `task` option, but it changes more files than most values:
+`train.py`, `predict.py`, `tracking.py`, the Make commands and the pipeline steps are the same for every
+task; a test compares them. The differences are in `templates/tasks/<task>/`, and code that several tasks
+share is in `templates/common/`. The project files include these fragments, so generated code reads as if
+it was written for one task.
 
-- `project_brief.yaml` and `brief.py`: the facts and the metrics
-- `evaluation.py`: splits, metrics and baselines
-- `dataset.py`: the synthetic data, which needs a pattern that a model can learn
-- `modeling/` and `plots.py`: models, figures and error analysis for every framework
-- `configs/`, the data dictionary, the model card and the tests
+1. Add the value as in "Add an option". The five tasks are the examples to copy from.
+2. Create `templates/tasks/<task>/` with the files below. Every module offers the same functions:
 
-The guardrail tests must also work for the new task. Open an issue before you start.
+   | File | Content |
+   |---|---|
+   | `dataset.py`, `synthetic.py`, `data_problems.py` | `SCHEMA`, `make_synthetic_data`, `validate_schema` |
+   | `features.py` | `build_features`, `feature_columns`, `build_preprocessor` |
+   | `evaluation.py` | `TASK`, `METRICS` with direction and explanation, `split_frame`, `fold_frames`, `finish_model`, `score_model`, `baseline_estimators` |
+   | `model.py`, `candidates.yaml`, `network.py` | `candidate_models`, `build_estimator`, `fit_estimator`, `predict_rows` with the output columns |
+   | `plots.py` | `make_figures`, `error_analysis` |
+   | `brief.yaml`, `brief_types.py`, `brief_fields.py`, `brief_checks.py` | the facts that a person must give, and their checks |
+   | `test_*.py` | tests of the brief, guardrails, metrics and output columns |
+   | `rules.md`, `data_dictionary.md`, `model_card_*.md` | documentation |
+
+   `finish_model` learns everything else that the model needs, such as a threshold, from training rows
+   only. It returns a `FittedModel`, whose settings are saved with the model.
+3. The synthetic data needs a known pattern. The model must beat its baseline clearly for any seed.
+4. Look for conditions on `cookiecutter.task` in the project files, and extend them.
+5. In `tests/test_full.py`, add the output columns, and deliberate mistakes that the guardrail tests must
+   notice. Add an answers file to `examples/` and the project to `.github/workflows/ci.yml`.
 
 ### Add a license
 

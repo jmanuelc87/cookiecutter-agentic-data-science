@@ -1,7 +1,7 @@
 [project]
 name = "cookiecutter-agentic-data-science"
-version = "1.1.0"
-description = "Agent-friendly Cookiecutter template for tabular machine learning projects."
+version = "2.0.0"
+description = "Agent-friendly Cookiecutter template for machine learning projects."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = ["cookiecutter>=2.7,<3", "jsonschema>=4.25"]
@@ -16,7 +16,7 @@ default-groups = ["dev", "docs"]
 
 [tool.ruff]
 line-length = 100
-extend-exclude = ["[{][{]*"]
+extend-exclude = ["[{][{]*", "templates"]
 
 [tool.ruff.lint]
 select = ["B", "E", "F", "I", "N", "PTH", "RUF", "SIM", "UP", "W"]

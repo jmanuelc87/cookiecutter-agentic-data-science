@@ -12,7 +12,8 @@ def test_candidate_is_registered_and_promotion_sets_champion(
 ) -> None:
     record = tracking.check_promotion(finished_run, brief)
     version = record["tracking"]["model_version"]
-    client = MlflowClient(tracking.tracking_uri(finished_run))
+    uri = tracking.tracking_uri(finished_run)
+    client = MlflowClient(tracking_uri=uri, registry_uri=uri)
     aliases = client.get_registered_model(tracking.PROJECT).aliases
     assert {name: str(value) for name, value in aliases.items()} == {tracking.CANDIDATE: version}
     tracking.promote(finished_run, brief, record)

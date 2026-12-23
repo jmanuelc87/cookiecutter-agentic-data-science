@@ -15,6 +15,31 @@ def _label(name: str) -> str:
     return name.replace("_", " ").capitalize()
 
 
+def _number(value: float | None) -> str:
+    return "undefined" if value is None else f"{value:.4f}"
+
+
+{% if cookiecutter.task in ["anomaly_detection", "clustering"] %}
+def _acceptance(result: dict[str, Any]) -> list[str]:
+    lines = ["- **These are findings to review, not proven facts.**"]
+    if result["minimum_score"] is not None:
+        met = "met" if result["meets_minimum"] else "not met"
+        lines.append(f"- **Required:** {result['minimum_score']} ({met})")
+    if result["reviewer"]:
+        lines.append(f"- **Must be reviewed by:** {result['reviewer']}")
+{% if cookiecutter.task == "anomaly_detection" %}
+    if result["beats_baselines"] is not None:
+        better = "yes" if result["beats_baselines"] else "no"
+        lines.append(f"- **Better than every baseline:** {better}")
+{% else %}
+    better = "yes" if result["beats_baselines"] else "no"
+    lines.append(f"- **Better than the same model on shuffled data:** {better}")
+    lines.append(f"- **Evidence that groups exist:** {result['evidence_of_groups']}")
+{% endif %}
+    return lines
+
+
+{% endif %}
 def render_results(run: dict[str, Any], figures: list[str]) -> str:
     """Write the results page as Markdown.
 
@@ -33,10 +58,15 @@ def render_results(run: dict[str, Any], figures: list[str]) -> str:
         "",
         "This page is generated from `reports/run.json`. Do not edit it.",
         "",
-        f"- **{result['primary_metric']} on test data:** {result['score']:.4f}",
+        f"- **{result['primary_metric']} on test data:** {_number(result['score'])} "
+        f"({'higher' if run['higher_is_better'] else 'lower'} is better)",
+{% if cookiecutter.task in ["anomaly_detection", "clustering"] %}
+        *_acceptance(result),
+{% else %}
         f"- **Required:** {result['minimum_score']} "
         f"({'met' if result['meets_minimum'] else 'not met'})",
         f"- **Better than every baseline:** {'yes' if result['beats_baselines'] else 'no'}",
+{% endif %}
         f"- **Selected model:** {run['selected_model']}",
         f"- **Evaluated:** {run['evaluated_at']}",
         f"- **Git commit:** `{commit}`",
@@ -48,7 +78,8 @@ def render_results(run: dict[str, Any], figures: list[str]) -> str:
         f"|---|{'---|' * len(metrics)}",
     ]
     for name, values in scores.items():
-        lines.append(f"| {_label(name)} | {' | '.join(f'{values[m]:.4f}' for m in metrics)} |")
+        lines.append(f"| {_label(name)} | {' | '.join(_number(values[m]) for m in metrics)} |")
+    lines += ["", *(f"- **{name}:** {text}" for name, text in run["metric_explanations"].items())]
     if figures:
         lines += ["", "## Figures"]
     for figure in figures:

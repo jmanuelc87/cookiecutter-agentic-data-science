@@ -1,0 +1,12 @@
+  - name: small_network
+    kind: mlp
+    params:
+      hidden_sizes: [32]
+      dropout: 0.1
+      learning_rate: 0.01
+  - name: medium_network
+    kind: mlp
+    params:
+      hidden_sizes: [64, 32]
+      dropout: 0.2
+      learning_rate: 0.005

@@ -1,0 +1,16 @@
+# Cross-validation on the training data picks the best candidate.
+candidates:
+{% if cookiecutter.framework == "sklearn" %}
+  - name: ridge
+    kind: ridge
+    params:
+      alpha: 1.0
+  - name: gradient_boosting
+    kind: gradient_boosting
+    params:
+      learning_rate: 0.05
+      max_iter: 100
+      max_leaf_nodes: 8
+{% else %}
+{% include "common/candidates_mlp.yaml" %}
+{% endif %}

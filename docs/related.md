@@ -12,7 +12,7 @@ The main differences:
 |---|---|---|
 | Tools | you choose the environment manager, linter and more | one fixed set: uv, Ruff, mypy, pytest |
 | Example code | optional starting files | a complete pipeline that runs on synthetic data |
-| Kinds of project | data science in general | tabular classification and regression |
+| Kinds of project | data science in general | classification, regression, forecasting, anomaly detection and clustering |
 
 Choose Cookiecutter Data Science if you want a flexible structure and will write the code yourself.
 

@@ -49,10 +49,13 @@
     },
     "task": {
       "type": "string",
-      "description": "What does the model predict?",
+      "description": "What should the model do?",
       "enum": [
         "classification",
-        "regression"
+        "regression",
+        "forecasting",
+        "anomaly_detection",
+        "clustering"
       ],
       "default": "classification"
     },

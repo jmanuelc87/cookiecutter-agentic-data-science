@@ -7,8 +7,8 @@ some customers by hand, but this takes too long. The team wants a small project 
 
 !!! note "This is a classification, not clustering"
 
-    The template does not support clustering, which finds groups without labels. Here people have already defined the
-    segments and labeled examples, so a model can learn them.
+    Here people have already defined the segments and labeled examples, so a model can learn them. To find groups
+    without labels, choose the `clustering` [task](../all-options.md#task) instead.
 
 ## Ask an agent
 

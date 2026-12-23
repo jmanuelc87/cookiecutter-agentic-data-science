@@ -14,13 +14,18 @@ sys.path.insert(0, str(TEMPLATE / "scripts"))
 import generate  # noqa: E402
 
 OPTIONS = {
-    "task": ["classification", "regression"],
+    "task": ["classification", "regression", "forecasting", "anomaly_detection", "clustering"],
     "framework": ["sklearn", "pytorch"],
     "tracking": ["mlflow", "wandb"],
     "data_versioning": ["dvc", "none"],
     "docs": ["mkdocs", "none"],
 }
 LICENSES = ["none", "MIT", "Apache-2.0", "MITNC-1.0"]
+
+
+def is_valid(answers: dict[str, str]) -> bool:
+    """Clustering is only available with scikit-learn."""
+    return (answers["task"], answers["framework"]) != ("clustering", "pytorch")
 
 
 def add_license(answers: dict[str, str]) -> dict[str, str]:
@@ -31,23 +36,31 @@ def add_license(answers: dict[str, str]) -> dict[str, str]:
 
 
 COMBINATIONS = [
-    add_license(dict(zip(OPTIONS, values, strict=True)))
+    add_license(answers)
     for values in itertools.product(*OPTIONS.values())
+    if is_valid(answers := dict(zip(OPTIONS, values, strict=True)))
 ]
 
 
 def full_combinations() -> list[dict[str, str]]:
-    """Cover framework x tracking x data_versioning; spread task and docs evenly."""
+    """Choose one project for each valid task and framework.
+
+    Each framework meets all four pairs of tracking and data versioning. The two frameworks of a task
+    have different pairs, and one of them has a documentation site.
+    """
     result = []
-    for framework, tracking, versioning in itertools.product(range(2), repeat=3):
-        chosen = {
-            "task": tracking ^ versioning,
-            "framework": framework,
-            "tracking": tracking,
-            "data_versioning": versioning,
-            "docs": framework ^ tracking,
-        }
-        result.append(add_license({name: OPTIONS[name][index] for name, index in chosen.items()}))
+    for framework, name in enumerate(OPTIONS["framework"]):
+        for task, task_name in enumerate(OPTIONS["task"]):
+            pair = 3 - task if framework else task % 4
+            chosen = {
+                "task": task_name,
+                "framework": name,
+                "tracking": OPTIONS["tracking"][pair // 2],
+                "data_versioning": OPTIONS["data_versioning"][pair % 2],
+                "docs": OPTIONS["docs"][framework ^ (task in (1, 2))],
+            }
+            if is_valid(chosen):
+                result.append(add_license(chosen))
     return result
 
 
@@ -61,6 +74,7 @@ def generate_project(output_dir: Path, **answers: Any) -> Path:
     answers = {"project_name": "Test Project", "author_name": "Test Team", **answers}
     resolved = generate.complete_answers(answers)
     generate.check_names(resolved)
+    generate.check_framework(resolved)
     generate.check_copyright(resolved)
     return generate.generate(answers, resolved, output_dir)
 

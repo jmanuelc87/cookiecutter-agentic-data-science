@@ -1,0 +1,1 @@
+- **Predicts:** the units that fictional stores sell on each of the next seven days.

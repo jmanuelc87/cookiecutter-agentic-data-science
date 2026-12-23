@@ -57,10 +57,12 @@ On a Lightning.ai machine with a GPU, use the [GPU commands](#gpus-on-lightninga
 
 ## Complete the project brief
 
-**A person must give these facts.** `project_brief.yaml` asks for:
+**A person must give these facts.** `project_brief.yaml` asks for facts that depend on the
+[task](all-options.md#task). For classification and regression, they are:
 
 - the problem, and the decision that the model supports
-- the target column and the columns that identify a row
+- the target column, with the cost of errors or the unit and range of the target
+- the columns that identify a row
 - the moment of prediction, and the columns that are not yet known then
 - the metric and the smallest acceptable score
 - the split: at random, by group or by time
@@ -99,7 +101,7 @@ step in `dvc.yaml`.
 
 ## Let the agent complete the tasks
 
-`CUSTOMIZE.md` lists eight tasks in order, such as the schema, the features, the model and the error analysis. Each
+`CUSTOMIZE.md` lists the tasks in order, such as the schema, the features, the model and the error analysis. Each
 one has a goal, the files, the constraints and a command that shows that it is done. The places in the code are
 marked with `AGENT:EXTEND`.
 

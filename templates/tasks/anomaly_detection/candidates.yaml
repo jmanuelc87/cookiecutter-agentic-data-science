@@ -1,0 +1,28 @@
+# With labels, cross-validation on the training data picks the best candidate. Without labels nothing
+# can compare them, so keep only one and do not tune it.
+candidates:
+{% if cookiecutter.framework == "sklearn" %}
+  - name: standard_forest
+    kind: isolation_forest
+    params:
+      n_estimators: 200
+      max_samples: 256
+  - name: large_samples
+    kind: isolation_forest
+    params:
+      n_estimators: 200
+      max_samples: 1.0
+{% else %}
+  - name: narrow_autoencoder
+    kind: autoencoder
+    params:
+      hidden_sizes: [16, 2, 16]
+      dropout: 0.0
+      learning_rate: 0.01
+  - name: wide_autoencoder
+    kind: autoencoder
+    params:
+      hidden_sizes: [16, 4, 16]
+      dropout: 0.0
+      learning_rate: 0.01
+{% endif %}

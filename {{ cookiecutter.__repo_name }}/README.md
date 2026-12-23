@@ -43,12 +43,7 @@ repeated from raw data, raw data never changes, and shared notebook code moves i
 
 ## How results stay honest
 
-- Rows are split at random, by group or by time, as set in `project_brief.yaml`. The code stops if a
-  row or group is in both parts, or if training data is not older than test data.
-- Preprocessing is fitted on training rows only. Cross-validation chooses the model, and only
-  `make evaluate` reads the test set.
-- Every result is compared with {% if cookiecutter.framework == "pytorch" %}a dummy model and a linear model{% else %}a dummy model{% endif %}.
-- `make predict` uses the same saved preprocessing and model.
+{% include "tasks/" ~ cookiecutter.task ~ "/rules.md" %}
 
 ## Tracking
 

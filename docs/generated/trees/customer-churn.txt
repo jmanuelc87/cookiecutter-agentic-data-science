@@ -47,6 +47,7 @@ customer-churn/
 │   ├── test_brief.py
 │   ├── test_dataset.py
 │   ├── test_docs_results.py
+│   ├── test_evaluation.py
 │   ├── test_guardrails.py  # protected: leakage and baseline tests
 │   ├── test_pipeline.py
 │   └── test_tracking.py

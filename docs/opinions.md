@@ -56,8 +56,8 @@ training and prediction soon differ.
 
 ## Every model is compared with a baseline
 
-Each evaluation also scores a dummy model that ignores the features. PyTorch projects add a linear model.
-Both appear in `reports/run.json`.
+Each evaluation also scores simple baselines that suit the [task](all-options.md#task), such as a model that
+ignores the features or repeats the last value. They appear in `reports/run.json`.
 
 **Why:** a score has no meaning alone. If 95% of the customers stay, a model that always says "stays" is 95%
 accurate and useless.

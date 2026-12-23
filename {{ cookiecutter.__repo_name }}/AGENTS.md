@@ -2,17 +2,23 @@
 
 {{ cookiecutter.description }}
 
-Tabular {{ cookiecutter.task }} with {% if cookiecutter.framework == "pytorch" %}PyTorch{% else %}scikit-learn{% endif %}, {% if cookiecutter.tracking == "mlflow" %}MLflow{% else %}Weights & Biases (W&B){% endif %}{% if cookiecutter.data_versioning == "dvc" %}, DVC{% endif %}{% if cookiecutter.docs == "mkdocs" %}, MkDocs{% endif %} and uv.
+{{ {"forecasting": "Forecasting of time series", "anomaly_detection": "Tabular anomaly detection"}.get(cookiecutter.task, "Tabular " ~ cookiecutter.task) }} with {% if cookiecutter.framework == "pytorch" %}PyTorch{% else %}scikit-learn{% endif %}, {% if cookiecutter.tracking == "mlflow" %}MLflow{% else %}Weights & Biases (W&B){% endif %}{% if cookiecutter.data_versioning == "dvc" %}, DVC{% endif %}{% if cookiecutter.docs == "mkdocs" %}, MkDocs{% endif %} and uv.
 
 ## Workflow
 
 1. Read `project_brief.yaml`. If `status` is `demo`, ask the user for the missing facts and write them
-   there, then set `status: ready`. Never invent the target, metric or split strategy.
+   there, then set `status: ready`. Never invent {{ {"forecasting": "the target, metric or horizon", "anomaly_detection": "the labels, metric or alert budget", "clustering": "the purpose, features or group limits"}.get(cookiecutter.task, "the target, metric or split strategy") }}.
 2. Complete the tasks in `CUSTOMIZE.md`, one at a time.
 3. Run `make check` after each task and `make pipeline` at the end.{% if cookiecutter.docs == "mkdocs" %} Then run `make docs`.{% endif %}
 
 4. Report the results against the baseline from `reports/run.json`, with your assumptions and the
    limitations.
+{% if cookiecutter.task == "anomaly_detection" %}
+   Describe alerts as findings to review, not proven facts. Without labels, never report accuracy or say
+   that an alert is right; give the user `data/processed/review.csv` to check.
+{% elif cookiecutter.task == "clustering" %}
+   Describe groups as findings to review, not proven facts. Report `evidence_of_groups` first.
+{% endif %}
 
 ## Commands
 
@@ -24,10 +30,10 @@ Tabular {{ cookiecutter.task }} with {% if cookiecutter.framework == "pytorch" %
 | `make gpu-check` | show the GPU setup and run one training step on CUDA |
 {% endif %}
 | `make data`, `make features` | validate raw data; build features and split |
-| `make train` | choose a model with cross-validation and train it |
+| `make train` | choose a model with {{ "backtesting" if cookiecutter.task == "forecasting" else "cross-validation" }} and train it |
 | `make evaluate` | score the model and the baselines on the test set |
 | `make pipeline` | everything from data to evaluate |
-| `make predict` | score the rows in `data.scoring_path` |
+| `make predict` | {{ {"forecasting": "forecast the periods after the history", "clustering": "find the group of the rows"}.get(cookiecutter.task, "score the rows") }} in `data.scoring_path` |
 | `make lint`, `make typecheck`, `make test` | single checks |
 | `make check` | all three checks |
 {% if cookiecutter.docs == "mkdocs" %}
@@ -64,7 +70,7 @@ To fix style, run `uv run --no-sync ruff check --fix .` and `uv run --no-sync ru
 
 ## Rules
 
-- Do not change the split, metric, threshold or guardrail tests without explicit user approval.
+- Do not change the split, metric{% if cookiecutter.task in ["classification", "anomaly_detection"] %}, threshold{% endif %} or guardrail tests without explicit user approval.
 - Do not weaken or skip a test to make it pass.
 - Do not edit `LICENSE`, change the project license or remove third-party notices without explicit user
   approval.
@@ -74,8 +80,16 @@ To fix style, run `uv run --no-sync ruff check --fix .` and `uv run --no-sync ru
 - Do not read or print sensitive raw data. Use `SCHEMA`, the data dictionary and
   `make_synthetic_data`.
 - Never edit `data/raw`. Never commit data, models or secrets.
-- Choose models with cross-validation on training data. Only the evaluate step reads the test set.
+- Choose models with {{ "backtesting" if cookiecutter.task == "forecasting" else "cross-validation" }} on training data. Only the evaluate step reads the test set.
+{% if cookiecutter.task == "forecasting" %}
+- Features use only what is known at the forecast origin. Put anything learned from several series in
+  `build_preprocessor`, never in `build_features`.
+{% else %}
 - Put anything learned from several rows in `build_preprocessor`, never in `build_features`.
+{% endif %}
+{% if cookiecutter.task == "anomaly_detection" %}
+- Labels only compare and evaluate models. Never use them as a feature or for fitting.
+{% endif %}
 - Move code that notebooks share into the package.
 - When behavior changes, update docstrings, `references/data-dictionary.md` and
   `reports/model-card.md`. Do not type metrics into documentation; refer to the generated results.
@@ -89,6 +103,9 @@ To fix style, run `uv run --no-sync ruff check --fix .` and `uv run --no-sync ru
 Ask for explicit user approval before you:
 
 - run `make promote`
+{% if cookiecutter.task == "clustering" %}
+- give names to the groups
+{% endif %}
 {% if cookiecutter.tracking == "wandb" %}
 - turn on W&B online mode or run `wandb sync`
 {% else %}

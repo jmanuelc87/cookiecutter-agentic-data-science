@@ -1,0 +1,6 @@
+        ({"frequency": "sometimes"}, "pandas frequency"),
+        ({"time_zone": "Mars/Base"}, "time zone"),
+        ({"horizon": 0}, "horizon"),
+        ({"seasonal_period": 1}, "seasonal_period"),
+        ({"known_in_advance": ["visitors"]}, "named more than once"),
+        ({"unavailable_at_prediction": ["holiday"]}, "named more than once"),

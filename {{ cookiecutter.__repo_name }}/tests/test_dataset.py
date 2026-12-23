@@ -1,7 +1,10 @@
+{% if cookiecutter.task == "forecasting" %}
+import numpy as np
+{% endif %}
 import pandas as pd
 import pytest
 
-from {{ cookiecutter.__module_name }} import dataset, features
+from {{ cookiecutter.__module_name }} import dataset, {% if cookiecutter.task == "forecasting" %}evaluation, {% endif %}features
 from {{ cookiecutter.__module_name }}.brief import Brief
 from {{ cookiecutter.__module_name }}.config import Paths
 
@@ -34,13 +37,22 @@ def test_schema_errors_name_the_column_but_not_the_values(brief: Brief) -> None:
 def test_missing_and_unexpected_columns_are_rejected(brief: Brief) -> None:
     raw = dataset.make_synthetic_data()
     with pytest.raises(dataset.SchemaError, match="missing columns"):
-        dataset.validate_schema(raw.drop(columns=brief.target_column), brief)
+        dataset.validate_schema(raw.drop(columns=brief.id_columns[0]), brief)
     with pytest.raises(dataset.SchemaError, match="unexpected columns"):
         dataset.validate_schema(raw.assign(surprise=1), brief)
 
 
-def test_features_do_not_depend_on_other_rows_or_the_target(brief: Brief) -> None:
+{% if cookiecutter.task == "forecasting" %}
+{% include "tasks/forecasting/test_time_series.py" %}
+{% else %}
+def test_features_do_not_depend_on_other_rows{% if cookiecutter.task == "anomaly_detection" %}_or_the_label{% elif cookiecutter.task != "clustering" %}_or_the_target{% endif %}(brief: Brief) -> None:
     clean = dataset.validate_schema(dataset.make_synthetic_data(), brief)
-    expected = features.build_features(clean).drop(columns=brief.target_column).head(10)
-    actual = features.build_features(clean.drop(columns=brief.target_column).head(10))
+{% if cookiecutter.task == "clustering" %}
+    expected = features.build_features(clean).head(10)
+    actual = features.build_features(clean.head(10))
+{% else %}
+    expected = features.build_features(clean).drop(columns=brief.outcome_columns).head(10)
+    actual = features.build_features(clean.drop(columns=brief.outcome_columns).head(10))
+{% endif %}
     pd.testing.assert_frame_equal(actual, expected)
+{% endif %}

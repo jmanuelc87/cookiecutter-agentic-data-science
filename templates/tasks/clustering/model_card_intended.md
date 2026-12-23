@@ -1,0 +1,1 @@
+- **Finds:** groups of fictional customers that behave alike.

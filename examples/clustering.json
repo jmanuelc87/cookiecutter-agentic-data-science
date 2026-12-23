@@ -1,0 +1,15 @@
+{
+  "project_name": "Customer Groups",
+  "description": "Find groups of customers that behave alike.",
+  "author_name": "Data Science Team",
+  "github_owner": "",
+  "python_version": "3.12",
+  "task": "clustering",
+  "framework": "sklearn",
+  "tracking": "mlflow",
+  "data_versioning": "dvc",
+  "docs": "mkdocs",
+  "license": "none",
+  "copyright_holder": "Data Science Team",
+  "copyright_year": "2026"
+}

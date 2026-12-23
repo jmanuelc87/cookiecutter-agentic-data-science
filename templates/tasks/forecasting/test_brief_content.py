@@ -1,0 +1,8 @@
+        "target_column": "visitors",
+        "time_column": "day",
+        "frequency": "D",
+        "time_zone": "Europe/Madrid",
+        "horizon": 14,
+        "series_id_columns": ["shop"],
+        "seasonal_period": 7,
+        "known_in_advance": ["holiday"],

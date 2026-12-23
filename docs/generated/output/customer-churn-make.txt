@@ -5,7 +5,7 @@ data         Validate the raw data
 features     Build features and split into training and test data
 train        Select and train a model on the training data
 evaluate     Score the model and the baselines on the test data
-predict      Score the rows in data.scoring_path
+predict      Apply the model to data.scoring_path
 pipeline     Run everything from data to evaluate; FORCE=1 repeats unchanged steps
 promote      Make the evaluated candidate the champion (a person must confirm)
 docs         Build the documentation site; warnings and broken links are errors
