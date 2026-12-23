@@ -1,0 +1,66 @@
+# Settings of the template's own site. Zensical reads this file.
+site_name: Agentic Data Science Template
+site_description: A Cookiecutter template for tabular machine learning projects that AI agents and people build together.
+site_url: https://jmanuelc87.github.io/cookiecutter-agentic-data-science/
+repo_url: https://github.com/jmanuelc87/cookiecutter-agentic-data-science
+repo_name: cookiecutter-agentic-data-science
+edit_uri: edit/main/docs/
+
+# Files that are not pages: fragments that pages include, and instructions for agents.
+exclude_docs: |
+  /generated/
+  /agent-guidelines.md
+
+nav:
+  - Home: index.md
+  - Why this template?: why.md
+  - Opinions: opinions.md
+  - Using the template: using-the-template.md
+  - Examples:
+      - examples/index.md
+      - "1. Customer churn": examples/customer-churn.md
+      - "2. Store sales": examples/store-sales.md
+      - "3. Customer segments": examples/customer-segments.md
+  - All options: all-options.md
+  - Contributing: contributing.md
+  - Related projects: related.md
+
+theme:
+  # Use the fonts of the reader's system instead of loading them from another site.
+  font: false
+  features:
+    - content.action.edit
+    - content.code.copy
+    - navigation.footer
+    - navigation.indexes
+    - navigation.top
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: lucide/sun
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: lucide/moon
+        name: Switch to light mode
+
+extra_css:
+  - stylesheets/extra.css
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.snippets:
+      # Pages include files from the repository, such as the examples. A missing file is an error.
+      base_path: [docs, .]
+      check_paths: true

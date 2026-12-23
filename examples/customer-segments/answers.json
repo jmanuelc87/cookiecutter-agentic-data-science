@@ -1,0 +1,13 @@
+{
+  "project_name": "Customer Segments",
+  "description": "Assign each customer to one of four marketing segments.",
+  "author_name": "Marketing Analytics Team",
+  "github_owner": "",
+  "python_version": "3.12",
+  "task": "classification",
+  "framework": "sklearn",
+  "tracking": "mlflow",
+  "data_versioning": "none",
+  "docs": "none",
+  "license": "none"
+}

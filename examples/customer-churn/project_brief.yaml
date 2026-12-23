@@ -1,0 +1,28 @@
+# [person]: a person gave this fact.
+# [agent]: the agent wrote it, and a person checked it.
+status: ready  # [agent] set after every fact below was known
+
+business_problem: "Customers cancel before the retention team notices that they are unhappy."  # [person]
+decision_supported: "Which 200 customers the retention team calls each month."  # [person]
+
+target_column: cancelled_next_month  # [person]
+id_columns: [customer_id, snapshot_month]  # [person]
+prediction_time: "On the first day of each month, before the calls are planned."  # [person]
+unavailable_at_prediction: [cancellation_reason, refund_amount]  # [agent] found in the column list
+
+primary_metric: average_precision  # [person] the team can call only a few customers
+minimum_score: 0.3  # [person]
+
+split:
+  strategy: time  # [person] the model must work on future months
+  column: snapshot_month  # [agent] the only date column
+
+data_sensitivity: confidential  # [person]
+
+external_services:
+  data_allowed: false  # [person]
+  run_data_allowed: false  # [person]
+  cloud_gpu_allowed: false  # [person]
+
+other_constraints:
+  - "Do not use age or postal code as features."  # [person]
