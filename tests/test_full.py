@@ -26,19 +26,31 @@ FULL = full_combinations()
 PYTHON_VERSIONS = json.loads((TEMPLATE / "cookiecutter.json").read_text("utf-8"))["python_version"]
 
 
+# The demo IDs, followed by the outputs of each task.
+PREDICTION_COLUMNS = {
+    "classification": "demo_customer_id,prediction,probability_0,probability_1",
+    "regression": "demo_customer_id,prediction",
+    "forecasting": "demo_store,origin,demo_date,step,prediction",
+    "anomaly_detection": "demo_payment_id,score,alert",
+    "clustering": "demo_customer_id,group,distance",
+}
+
+
 def test_full_combinations_are_balanced() -> None:
-    assert len(FULL) == 8
-    core = ("framework", "tracking", "data_versioning")
-    assert len({tuple(answers[name] for name in core) for answers in FULL}) == 8
+    assert len(FULL) == 9
+    pairs = {(answers["task"], answers["framework"]) for answers in FULL}
+    assert pairs == {(answers["task"], answers["framework"]) for answers in COMBINATIONS}
+    for framework in OPTIONS["framework"]:
+        chosen = [answers for answers in FULL if answers["framework"] == framework]
+        assert len({(answers["tracking"], answers["data_versioning"]) for answers in chosen}) == 4
+        assert {answers["docs"] for answers in chosen} == {"mkdocs", "none"}
     for name in LICENSES:
         chosen = [answers for answers in FULL if answers["license"] == name]
         assert {answers["framework"] for answers in chosen} == {"sklearn", "pytorch"}
         assert {answers["docs"] for answers in chosen} == {"mkdocs", "none"}
-    for option in ("task", "docs"):
-        for value in OPTIONS[option]:
-            chosen = [answers["framework"] for answers in FULL if answers[option] == value]
-            assert len(chosen) == 4
-            assert set(chosen) == {"sklearn", "pytorch"}
+    assert [answers["docs"] for answers in FULL].count("mkdocs") == 5
+    # Every task has a documentation site in one of its projects.
+    assert {a["task"] for a in FULL if a["docs"] == "mkdocs"} == set(OPTIONS["task"])
     assert all(answers in COMBINATIONS for answers in FULL)
 
 
@@ -46,7 +58,7 @@ def test_full_combinations_are_balanced() -> None:
 @pytest.mark.parametrize("answers", FULL, ids=combination_id)
 def test_project_works_before_customization(answers: dict[str, str], tmp_path: Path) -> None:
     # The folder is outside any Git repository.
-    # Spread the supported Python versions over the eight projects.
+    # Spread the supported Python versions over the nine projects.
     version = PYTHON_VERSIONS[FULL.index(answers) % len(PYTHON_VERSIONS)]
     project = generate_project(tmp_path, python_version=version, **answers)
     home = tmp_path / "home"
@@ -66,8 +78,11 @@ def test_project_works_before_customization(answers: dict[str, str], tmp_path: P
     run("make pipeline", project, environment)
     record = json.loads((project / "reports/run.json").read_text(encoding="utf-8"))
     assert record["result"]["meets_minimum"] and record["result"]["beats_baselines"]
+    assert record["task"] == answers["task"]
     assert record["git"]["commit"] is None
     run("make predict", project, environment)
+    predictions = (project / "data/processed/predictions.csv").read_text(encoding="utf-8")
+    assert predictions.splitlines()[0] == PREDICTION_COLUMNS[answers["task"]]
 
     if answers["docs"] == "mkdocs":
         check_docs(project, environment)
@@ -105,7 +120,7 @@ def check_wheel(project: Path, environment: dict[str, str], name: str) -> None:
 def check_docs(project: Path, environment: dict[str, str]) -> None:
     run("make docs", project, environment)
     results = (project / "site/generated/results/index.html").read_text(encoding="utf-8")
-    assert "Baseline dummy" in results and ".png" in results
+    assert "Baseline " in results and ".png" in results
     index = project / "docs/index.md"
     text = index.read_text(encoding="utf-8")
     index.write_text(text + "\n[broken](missing.md)\n", encoding="utf-8")
@@ -149,48 +164,124 @@ def test_docs_need_only_their_own_dependencies(tmp_path: Path) -> None:
 
 
 # Each change breaks one rule in the generated code; its guardrail tests must notice.
-LEAKS = {
-    "test rows in training data": (
-        "evaluation.py",
-        "    check_no_leakage(train, test, brief)\n    return train, test",
-        "    return frame, test",
-    ),
-    "time split ignores time": (
-        "evaluation.py",
-        "        for past, future in TimeSeriesSplit(folds).split(moments)",
-        "        for future, past in TimeSeriesSplit(folds).split(moments)",
-    ),
-    "groups are split": (
-        "evaluation.py",
-        '    if strategy == "group":\n        splitter =',
-        '    if strategy == "group":\n        return positions[::2], positions[1::2]\n        splitter =',
-    ),
-    "leakage check does nothing": (
-        "evaluation.py",
-        '        raise LeakageError(f"{len(shared)} row IDs',
-        '        print(f"{len(shared)} row IDs',
-    ),
-    "validation rows in cross-validation fit": (
-        "evaluation.py",
-        "score_model(fit(train), validation",
-        "score_model(fit(frame), validation",
-    ),
-    "target used as a feature": (
-        "features.py",
-        "if name not in brief.non_feature_columns]",
-        "if name not in brief.id_columns]",
-    ),
-    "training reads the test set": (
-        "modeling/train.py",
-        "    frame = pd.read_csv(paths.train)\n",
-        "    frame = pd.concat([pd.read_csv(paths.train), pd.read_csv(paths.test)])\n",
-    ),
+Leak = tuple[str, str, str]
+READS_TEST: Leak = (
+    "modeling/train.py",
+    "    frame = pd.read_csv(paths.train)\n",
+    "    frame = pd.concat([pd.read_csv(paths.train), pd.read_csv(paths.test)])\n",
+)
+FITS_VALIDATION: Leak = (
+    "evaluation.py",
+    "score_model(finish_model(fit, train, brief",
+    "score_model(finish_model(fit, frame, brief",
+)
+OUTCOME_IS_FEATURE: Leak = (
+    "features.py",
+    "if name not in brief.non_feature_columns]",
+    "if name not in brief.id_columns]",
+)
+# The evaluate step fits thresholds again, on the test set.
+SETTINGS_FROM_TEST: Leak = (
+    "evaluation.py",
+    "    model = load_model(paths.model).model\n",
+    "    model = load_model(paths.model).model\n"
+    "    model = finish_model(lambda _: model.pipeline, test, brief, config)\n",
+)
+LEAKS: dict[str, dict[str, Leak]] = {
+    "classification": {
+        "test rows in training data": (
+            "evaluation.py",
+            "    check_no_leakage(train, test, brief)\n    check_class_sizes(train",
+            "    check_no_leakage(train, test, brief)\n    train = frame\n    check_class_sizes(train",
+        ),
+        "time split ignores time": (
+            "evaluation.py",
+            "        for past, future in TimeSeriesSplit(folds).split(moments)",
+            "        for future, past in TimeSeriesSplit(folds).split(moments)",
+        ),
+        "groups are split": (
+            "evaluation.py",
+            '    if strategy == "group":\n        splitter =',
+            '    if strategy == "group":\n        return positions[::2], positions[1::2]\n        splitter =',
+        ),
+        "leakage check does nothing": (
+            "evaluation.py",
+            '        raise LeakageError(f"{len(shared)} row IDs',
+            '        print(f"{len(shared)} row IDs',
+        ),
+        "validation rows in cross-validation fit": (
+            "evaluation.py",
+            "        pipeline = fit(train)\n",
+            "        pipeline = fit(frame)\n",
+        ),
+        "target used as a feature": OUTCOME_IS_FEATURE,
+        "training reads the test set": READS_TEST,
+        "threshold chosen on the test set": SETTINGS_FROM_TEST,
+    },
+    "regression": {
+        "validation rows in cross-validation fit": FITS_VALIDATION,
+        "target used as a feature": OUTCOME_IS_FEATURE,
+        "training reads the test set": READS_TEST,
+    },
+    "forecasting": {
+        "feature uses a value from after the origin": (
+            "features.py",
+            "[origin - WINDOW + 1]",
+            "[np.minimum(origin + 2, len(values)) - WINDOW]",
+        ),
+        "unknown column is read from the future": (
+            "features.py",
+            "        if name in brief.known_in_advance:\n",
+            "        if name:\n",
+        ),
+        "series have different cutoffs": (
+            "evaluation.py",
+            "    train = frame[times <= cutoff]\n",
+            "    first = series_names(frame, brief) == series_names(frame, brief).iloc[0]\n"
+            "    train = frame[times <= cutoff + pd.Timedelta(days=2) * first]\n",
+        ),
+        "leakage check does nothing": (
+            "evaluation.py",
+            '        raise LeakageError("training data has values',
+            '        print("training data has values',
+        ),
+        "scale of the metric uses the test set": SETTINGS_FROM_TEST,
+        "validation rows in backtesting fit": FITS_VALIDATION,
+        "training reads the test set": READS_TEST,
+    },
+    "anomaly_detection": {
+        "label used as a feature": OUTCOME_IS_FEATURE,
+        "score direction reversed": (
+            "evaluation.py",
+            "    return -np.asarray(pipeline.score_samples",
+            "    return np.asarray(pipeline.score_samples",
+        ),
+        "threshold chosen on the test set": SETTINGS_FROM_TEST,
+        "validation rows in cross-validation fit": FITS_VALIDATION,
+        "training reads the test set": READS_TEST,
+    },
+    "clustering": {
+        "test set influences the number of groups": (
+            "features.py",
+            "    train.to_csv(paths.train, index=False)\n",
+            "    pd.concat([train, test]).to_csv(paths.train, index=False)\n",
+        ),
+        "ID used as a feature": (
+            "features.py",
+            "    if excluded := sorted(brief.non_feature_columns & set(brief.features)):\n",
+            "    if excluded := []:\n",
+        ),
+        "validation rows in cross-validation fit": FITS_VALIDATION,
+        "training reads the test set": READS_TEST,
+    },
 }
 
 
 @pytest.mark.full
-def test_guardrails_notice_leakage(tmp_path: Path) -> None:
-    project = generate_project(tmp_path, data_versioning="none", docs="none")
+@pytest.mark.parametrize("task", LEAKS)
+def test_guardrails_notice_leakage(task: str, tmp_path: Path) -> None:
+    leaks = LEAKS[task]
+    project = generate_project(tmp_path, task=task, data_versioning="none", docs="none")
     environment = clean_environment(tmp_path)
     run("make setup", project, environment)
     python = project / ".venv" / "bin" / "python"
@@ -200,7 +291,7 @@ def test_guardrails_notice_leakage(tmp_path: Path) -> None:
         copy = tmp_path / f"copy-{leak or 'unchanged'}".replace(" ", "-")
         shutil.copytree(project, copy, ignore=shutil.ignore_patterns(".venv"))
         if leak:
-            file, original, replacement = LEAKS[leak]
+            file, original, replacement = leaks[leak]
             path = copy / "test_project" / file
             text = path.read_text(encoding="utf-8")
             assert text.count(original) == 1, leak
@@ -210,7 +301,7 @@ def test_guardrails_notice_leakage(tmp_path: Path) -> None:
 
     assert "passed" in check(None)
     with ThreadPoolExecutor(max_workers=4) as pool:
-        for leak, output in zip(LEAKS, pool.map(check, LEAKS), strict=True):
+        for leak, output in zip(leaks, pool.map(check, leaks), strict=True):
             assert "FAILED" in output or "ERROR" in output, leak
 
 

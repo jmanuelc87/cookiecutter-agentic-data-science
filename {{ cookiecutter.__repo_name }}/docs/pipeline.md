@@ -7,8 +7,8 @@ The pipeline can always be repeated from the raw data. Files in `data/raw` are n
 | `make data` | raw data | `data/interim/dataset.csv` |
 | `make features` | validated dataset | `data/processed/train.csv` and `test.csv` |
 | `make train` | training rows | `models/model/` and `reports/training.json` |
-| `make evaluate` | model, training and test rows | `reports/` |
-| `make predict` | model and new rows | `data/processed/predictions.csv` |
+| `make evaluate` | model, training and test rows | `reports/`{% if cookiecutter.task == "anomaly_detection" %} and `data/processed/review.csv`{% endif %} |
+| `make predict` | model and {{ "recent history" if cookiecutter.task == "forecasting" else "new rows" }} | `data/processed/predictions.csv` |
 
 `make pipeline` runs everything from data to evaluate.
 
@@ -23,15 +23,4 @@ new tracking run; `make -B pipeline` repeats everything. The hash of the raw dat
 
 ## Rules
 
-- **Split:** `project_brief.yaml` sets the strategy: random, by group, or by time. The code stops if
-  a row ID or group is in both parts, or if training data is not older than evaluation data.
-- **Fitting:** preprocessing is fitted on training rows only, also inside each cross-validation fold.
-- **Model choice:** cross-validation on the training data picks the model. Only the evaluate step
-  reads the test data.
-{% if cookiecutter.framework == "pytorch" %}
-- **Early stopping:** the network uses training rows held out with the same split strategy.
-- **Baselines:** every result is shown next to a dummy model and a linear model.
-{% else %}
-- **Baseline:** every result is shown next to a dummy model.
-{% endif %}
-- **Prediction:** new rows go through the same saved preprocessing and model.
+{% include "tasks/" ~ cookiecutter.task ~ "/rules.md" %}

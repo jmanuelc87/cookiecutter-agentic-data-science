@@ -1,0 +1,7 @@
+        ({"positive_class": None}, "positive_class"),
+        ({"classes": ["a", "b", "c"]}, "not both"),
+        ({"positive_class": None, "classes": ["a", "b"]}, "at least three"),
+        ({"positive_class": None, "classes": ["a", "b", "c"]}, "error_costs"),
+        ({"error_costs": {"false_positive": 1}}, "false_negative"),
+        ({"error_costs": {"false_positive": 0, "false_negative": 1}}, "greater than 0"),
+        ({"unavailable_at_prediction": ["outcome"]}, "named more than once"),

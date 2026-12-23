@@ -1,9 +1,26 @@
 # PROTECTED: do not change without explicit approval from the project owner.
 # The metric, minimum score and split strategy are in project_brief.yaml.
 split_seed: 2024
+{% if cookiecutter.task == "forecasting" %}
+# Share of the final periods to hold out. The test set always covers at least one horizon.
+test_size: 0.2
+# Number of forecast origins in backtesting.
+cv_folds: 5
+{% elif cookiecutter.task == "anomaly_detection" %}
+test_size: 0.3
+cv_folds: 5
+# Without labels: how often the detector is fitted again to see if its scores stay the same.
+stability_runs: 5
+{% elif cookiecutter.task == "clustering" %}
+test_size: 0.3
+cv_folds: 5
+# How often the groups are formed again from resampled rows to see if they stay the same.
+stability_runs: 10
+# The silhouette score compares all pairs of rows, so large datasets are sampled.
+silhouette_rows: 2000
+# The silhouette score must beat the one on shuffled data by this much to be evidence of groups.
+minimum_silhouette_gain: 0.1
+{% else %}
 test_size: 0.2
 cv_folds: 5
-{% if cookiecutter.task == "classification" %}
-# Probability from which a row is assigned to the second class (binary targets).
-decision_threshold: 0.5
 {% endif %}

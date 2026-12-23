@@ -1,0 +1,1 @@
+- **Predicts:** how much a fictional customer spends next month.

@@ -1,0 +1,7 @@
+# Every candidate is tried with each number of groups that project_brief.yaml allows. Cross-validation
+# on the training data picks the best one.
+candidates:
+  - name: k_means
+    kind: k_means
+    params:
+      n_init: 10

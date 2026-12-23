@@ -58,7 +58,7 @@ train:  ## Select and train a model on the training data
 evaluate:  ## Score the model and the baselines on the test data
 	$(REPRO) evaluate
 
-predict:  ## Score the rows in data.scoring_path
+predict:  ## Apply the model to data.scoring_path
 	$(REPRO) predict
 
 pipeline: evaluate  ## Run everything from data to evaluate; FORCE=1 repeats unchanged steps
@@ -72,7 +72,7 @@ train: $(MODEL)  ## Select and train a model on the training data
 
 evaluate: $(RESULTS)  ## Score the model and the baselines on the test data
 
-predict: $(PREDICTIONS)  ## Score the rows in data.scoring_path
+predict: $(PREDICTIONS)  ## Apply the model to data.scoring_path
 
 pipeline: evaluate  ## Run everything from data to evaluate
 

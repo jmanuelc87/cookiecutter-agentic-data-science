@@ -89,11 +89,18 @@ stages:
       - configs/evaluation.yaml:
       - configs/training.yaml:
     outs:
+{% if cookiecutter.task == "anomaly_detection" %}
+      - data/processed/review.csv
+{% endif %}
       - reports/error_analysis.json:
           cache: false
       - reports/figures:
           cache: false
           persist: true
+{% if cookiecutter.task == "clustering" %}
+      - reports/group_profiles.md:
+          cache: false
+{% endif %}
       - reports/run.json:
           cache: false
     metrics:

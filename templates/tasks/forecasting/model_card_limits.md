@@ -1,0 +1,2 @@
+- The model assumes that the future behaves like the past. Sudden changes are not predicted.
+- Forecasts are single values, without a range of likely results.

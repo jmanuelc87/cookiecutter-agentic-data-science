@@ -1,0 +1,2 @@
+- New kinds of problems that look normal in every feature are not found.
+- The threshold fits the alert budget on training data. If the data changes, the number of alerts changes.

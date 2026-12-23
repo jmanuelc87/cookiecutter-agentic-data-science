@@ -12,7 +12,7 @@ import pytest
 import yaml
 from cookiecutter.exceptions import FailedHookException
 from cookiecutter.main import cookiecutter
-from helpers import TEMPLATE, generate_project, run_wrapper
+from helpers import COMBINATIONS, TEMPLATE, generate_project, run_wrapper
 
 CONTEXT = json.loads((TEMPLATE / "cookiecutter.json").read_text(encoding="utf-8"))
 SCHEMA = json.loads((TEMPLATE / "answers.schema.json").read_text(encoding="utf-8"))
@@ -48,7 +48,13 @@ def test_agent_instructions() -> None:
 
 @pytest.mark.parametrize(
     ("example", "name", "licensed"),
-    [("answers", "customer-churn", False), ("answers-with-license", "house-prices", True)],
+    [
+        ("answers", "customer-churn", False),
+        ("answers-with-license", "house-prices", True),
+        ("forecasting", "store-sales-forecast", False),
+        ("anomaly-detection", "unusual-payments", False),
+        ("clustering", "customer-groups", False),
+    ],
 )
 def test_example_answers(example: str, name: str, licensed: bool, tmp_path: Path) -> None:
     text = (TEMPLATE / "examples" / f"{example}.json").read_text(encoding="utf-8")
@@ -65,6 +71,14 @@ def test_example_answers(example: str, name: str, licensed: bool, tmp_path: Path
     assert set(content) == {"answers", "template_version", "template_commit"}
 
 
+def test_there_is_one_example_for_every_task() -> None:
+    tasks = [
+        json.loads(path.read_text(encoding="utf-8"))["task"]
+        for path in (TEMPLATE / "examples").glob("*.json")
+    ]
+    assert sorted(tasks) == sorted(PUBLIC["task"])
+
+
 def test_dry_run_creates_nothing(tmp_path: Path) -> None:
     result = run_wrapper({"project_name": "Trial"}, tmp_path, "--dry-run")
     assert result.returncode == 0, result.stderr
@@ -76,6 +90,8 @@ def test_dry_run_creates_nothing(tmp_path: Path) -> None:
     [
         ({"framwork": "pytorch"}, ["framwork", "framework", "data_versioning"]),
         ({"framework": "jax"}, ["framework", "sklearn, pytorch"]),
+        ({"task": "ranking"}, ["task", ", ".join(PUBLIC["task"])]),
+        ({"task": "clustering", "framework": "pytorch"}, ["framework", "clustering", "sklearn"]),
         ({"python_version": 3.12}, ["python_version", "3.12, 3.13, 3.14"]),
         ({"description": "{{ cookiecutter }}"}, ["description", "template syntax"]),
         ({"author_name": "{% raw %}"}, ["author_name", "template syntax"]),
@@ -184,8 +200,9 @@ def test_special_characters(
 
 
 @pytest.mark.parametrize("version", PUBLIC["python_version"])
-@pytest.mark.parametrize("framework", PUBLIC["framework"])
-@pytest.mark.parametrize("task", PUBLIC["task"])
+@pytest.mark.parametrize(
+    ("task", "framework"), sorted({(a["task"], a["framework"]) for a in COMBINATIONS})
+)
 def test_style_for_every_python_version(
     task: str, framework: str, version: str, tmp_path: Path
 ) -> None:
@@ -205,7 +222,24 @@ def test_plain_cookiecutter_works_and_checks_the_name(tmp_path: Path) -> None:
     for name in ("2 fast", "import", "Pandas"):
         with pytest.raises(FailedHookException):
             cookiecutter(str(TEMPLATE), extra_context={"project_name": name}, **options)
+    with pytest.raises(FailedHookException):
+        answers = {"project_name": "Trial", "task": "clustering", "framework": "pytorch"}
+        cookiecutter(str(TEMPLATE), extra_context=answers, **options)
     assert {path.name for path in tmp_path.iterdir()} == {project.name, "replay"}
+
+
+@pytest.mark.parametrize("framework", PUBLIC["framework"])
+def test_training_and_prediction_steps_are_the_same_for_every_task(
+    framework: str, tmp_path: Path
+) -> None:
+    tasks = [a["task"] for a in COMBINATIONS if a["framework"] == framework]
+    projects = [
+        generate_project(tmp_path / task, task=task, framework=framework)
+        for task in dict.fromkeys(tasks)
+    ]
+    assert len(projects) >= 4
+    for name in ("modeling/train.py", "modeling/predict.py", "tracking.py"):
+        assert len({(path / "test_project" / name).read_bytes() for path in projects}) == 1
 
 
 def test_generation_is_deterministic(tmp_path: Path) -> None:

@@ -32,15 +32,17 @@ jobs:
       fail-fast: false
       matrix:
         tests:
-          - sklearn-mlflow-dvc
-          - sklearn-mlflow-no_data_versioning
-          - sklearn-wandb-dvc
-          - sklearn-wandb-no_data_versioning
-          - pytorch-mlflow-dvc
-          - pytorch-mlflow-no_data_versioning
-          - pytorch-wandb-dvc
-          - pytorch-wandb-no_data_versioning
-          - docs_need or guardrails_notice or nested_in
+          - classification-sklearn
+          - classification-pytorch
+          - regression-sklearn
+          - regression-pytorch
+          - forecasting-sklearn
+          - forecasting-pytorch
+          - anomaly_detection-sklearn
+          - anomaly_detection-pytorch
+          - clustering-sklearn
+          - guardrails_notice
+          - docs_need or nested_in
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2

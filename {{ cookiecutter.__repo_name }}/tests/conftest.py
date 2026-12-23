@@ -63,7 +63,12 @@ def evaluation_config() -> EvaluationConfig:
 def frame(brief: Brief) -> pd.DataFrame:
     """Synthetic data with features, ready to be split."""
     raw = dataset.make_synthetic_data()
+{% if cookiecutter.task == "forecasting" %}
+    rows = features.build_features(dataset.validate_schema(raw, brief), brief)
+    return rows.dropna(subset=brief.target_column).reset_index(drop=True)
+{% else %}
     return features.build_features(dataset.validate_schema(raw, brief))
+{% endif %}
 
 
 def make_project(root: Path) -> Paths:
@@ -77,13 +82,11 @@ def make_project(root: Path) -> Paths:
     paths.training_config.write_text(yaml.safe_dump(settings), encoding="utf-8")
 {% endif %}
     config = load_training_config(paths)
-    brief = load_brief(paths)
     raw = root / config.data.raw_path
     raw.parent.mkdir(parents=True, exist_ok=True)
     dataset.make_synthetic_data().to_csv(raw, index=False)
-    scoring = dataset.make_synthetic_data(n_rows=20, seed=99)
-    late = [brief.target_column, *brief.unavailable_at_prediction]
-    scoring.drop(columns=late).to_csv(root / config.data.scoring_path, index=False)
+    scoring = dataset.make_scoring_data(load_brief(paths))
+    scoring.to_csv(root / config.data.scoring_path, index=False)
     return paths
 
 

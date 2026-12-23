@@ -1,0 +1,6 @@
+        ({"label_column": None}, "without labels"),
+        ({"primary_metric": "seed_stability"}, "with labels"),
+        ({"alert_budget": 0}, "alert_budget"),
+        ({"alert_budget": 0.6}, "alert_budget"),
+        ({"minimum_score": None, "reviewer": None}, "minimum_score"),
+        ({"unavailable_at_prediction": ["failed"]}, "named more than once"),

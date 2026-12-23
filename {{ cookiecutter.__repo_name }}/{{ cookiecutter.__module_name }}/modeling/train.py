@@ -21,9 +21,24 @@ from ..config import (
     write_json,
 )
 from ..dataset import hash_data
-from ..evaluation import baseline_estimators, cross_validate, is_better
+from ..evaluation import (
+    METRICS,
+    TASK,
+    baseline_estimators,
+    choose_best,
+    cross_validate,
+    finish_model,
+)
 from ..features import feature_columns
-from .model import ModelBundle, build_estimator, fit_estimator, save_model, used_device
+from .model import (
+    ModelBundle,
+    build_estimator,
+    candidate_models,
+    fit_candidate,
+    fit_estimator,
+    save_model,
+    used_device,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -66,44 +81,38 @@ def run(paths: Paths) -> None:
     frame = pd.read_csv(paths.train)
 
     with tracking.start_run(paths, brief, job="train") as tracker:
-        scores = {}
-        candidates = {candidate.name: candidate for candidate in config.candidates}
-        for name, candidate in candidates.items():
-            fit = partial(
-                lambda chosen, rows: fit_estimator(build_estimator(chosen, config), rows, brief),
-                candidate,
-            )
-            scores[name] = cross_validate(fit, frame, brief, evaluation)
+        candidates = candidate_models(config, brief)
+        fits = {
+            name: partial(fit_candidate, candidate, config, brief)
+            for name, candidate in candidates.items()
+        }
+        scores = {name: cross_validate(fit, frame, brief, evaluation) for name, fit in fits.items()}
         metric = brief.primary_metric
-        best = next(iter(candidates))
-        for name in candidates:
-            if is_better(metric, scores[name][metric]["mean"], scores[best][metric]["mean"]):
-                best = name
-        for name, estimator in baseline_estimators().items():
-            fit_baseline = partial(
-                lambda chosen, rows: fit_estimator(chosen, rows, brief), estimator
-            )
-            scores[name] = cross_validate(fit_baseline, frame, brief, evaluation)
+        best = choose_best(metric, scores)
         logger.info("selected %s: %s %.4f", best, metric, scores[best][metric]["mean"])
+        selected = build_estimator(candidates[best], config)
+        for name, estimator in baseline_estimators(selected, brief).items():
+            fit_baseline = partial(fit_estimator, estimator, brief=brief)
+            scores[name] = cross_validate(fit_baseline, frame, brief, evaluation)
 
-        pipeline = fit_estimator(build_estimator(candidates[best], config), frame, brief)
+        model = finish_model(fits[best], frame, brief, evaluation)
         origin = git_state(paths.root)
         metadata = {
             "model": candidates[best].model_dump(),
             "features": feature_columns(frame, brief),
-            "target": brief.target_column,
-{% if cookiecutter.task == "classification" %}
-            "decision_threshold": evaluation.decision_threshold,
-{% endif %}
             "run_id": tracker.run_id,
             "git_commit": origin["commit"],
         }
-        save_model(ModelBundle(pipeline, metadata), paths.model)
+        save_model(ModelBundle(model, metadata), paths.model)
 
         raw_path = config.data.raw_path
         raw_hash = hash_data(paths.root / raw_path)
+        direction = METRICS[metric].higher_is_better
         tracker.log_params(
             {
+                "task": TASK,
+                "primary_metric": metric,
+                "higher_is_better": direction,
                 "seed": config.seed,
                 "selected_model": best,
                 "split_strategy": brief.split.strategy,
@@ -117,6 +126,7 @@ def run(paths: Paths) -> None:
                 f"cv_{key}" if name == best else f"{name}_cv_{key}": value["mean"]
                 for name, values in scores.items()
                 for key, value in values.items()
+                if value["mean"] is not None
             }
         )
         model_version = (
@@ -126,13 +136,16 @@ def run(paths: Paths) -> None:
         write_json(
             paths.training_record,
             {
-                "schema_version": 1,
+                "schema_version": 2,
+                "task": TASK,
+                "primary_metric": metric,
+                "higher_is_better": direction,
                 "trained_at": datetime.now(UTC).isoformat(timespec="seconds"),
                 "seed": config.seed,
                 "selected_model": best,
                 "data": {"raw_path": raw_path, "sha256": raw_hash, "training_rows": len(frame)},
                 "git": origin,
-                "device": used_device(pipeline),
+                "device": used_device(model.pipeline),
                 "environment": {
                     "python": platform.python_version(),
                     "platform": platform.platform(),

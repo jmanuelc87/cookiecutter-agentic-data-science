@@ -1,4 +1,4 @@
-"""Stop before writing files if the package name or the copyright cannot work."""
+"""Stop before writing files if the options cannot work."""
 
 import keyword
 import sys
@@ -33,6 +33,9 @@ def copyright_problem(holder: str, year: str) -> str | None:
     return None
 
 
+if "{{ cookiecutter.task }}" == "clustering" and "{{ cookiecutter.framework }}" != "sklearn":
+    print("framework: clustering is only available with sklearn.", file=sys.stderr)
+    raise SystemExit(1)
 if message := problem(MODULE_NAME):
     print(f"project_name: the package name '{MODULE_NAME}' {message}.", file=sys.stderr)
     raise SystemExit(1)

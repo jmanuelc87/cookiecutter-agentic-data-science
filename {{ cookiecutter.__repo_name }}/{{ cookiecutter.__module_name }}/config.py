@@ -74,8 +74,12 @@ class EvaluationConfig(StrictModel):
     split_seed: int = Field(ge=0)
     test_size: float = Field(gt=0, lt=1)
     cv_folds: int = Field(ge=2)
-{% if cookiecutter.task == "classification" %}
-    decision_threshold: float = Field(gt=0, lt=1)
+{% if cookiecutter.task == "anomaly_detection" %}
+    stability_runs: int = Field(ge=2)
+{% elif cookiecutter.task == "clustering" %}
+    stability_runs: int = Field(ge=2)
+    silhouette_rows: int = Field(ge=100)
+    minimum_silhouette_gain: float = Field(gt=0)
 {% endif %}
 
 
@@ -150,6 +154,19 @@ class Paths:
         """Errors aggregated by segment."""
         return self.reports / "error_analysis.json"
 
+{% if cookiecutter.task == "anomaly_detection" %}
+    @property
+    def review_list(self) -> Path:
+        """IDs of the most unusual test rows, for a person to review."""
+        return self.root / "data" / "processed" / "review.csv"
+
+{% elif cookiecutter.task == "clustering" %}
+    @property
+    def group_profiles(self) -> Path:
+        """Size and typical values of every group."""
+        return self.reports / "group_profiles.md"
+
+{% endif %}
     @property
     def run_record(self) -> Path:
         """Complete record of the last evaluated run."""

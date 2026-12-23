@@ -94,6 +94,14 @@ def check_names(resolved: dict[str, Any]) -> None:
     raise AnswersError(f"project_name: the derived package name '{name}' {reason}")
 
 
+def check_framework(resolved: dict[str, Any]) -> None:
+    """Check that the framework has the task; the pre-generation hook applies the same rule."""
+    if resolved["task"] == "clustering" and resolved["framework"] != "sklearn":
+        raise AnswersError(
+            f"framework: {resolved['framework']} is not available for clustering. Use sklearn"
+        )
+
+
 def check_copyright(resolved: dict[str, Any]) -> None:
     """Check the copyright holder; the pre-generation hook applies the same rules."""
     holder = resolved["copyright_holder"].strip()
@@ -163,6 +171,7 @@ def main() -> int:
             raise AnswersError("\n".join(problems))
         resolved = complete_answers(answers)
         check_names(resolved)
+        check_framework(resolved)
         check_copyright(resolved)
         project = output_dir / resolved["__repo_name"]
         if project.exists():

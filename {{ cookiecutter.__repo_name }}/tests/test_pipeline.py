@@ -1,14 +1,17 @@
 import subprocess
 from pathlib import Path
 
+{% if cookiecutter.task == "forecasting" %}
 import numpy as np
+{% endif %}
 import pandas as pd
 import pytest
 
-from {{ cookiecutter.__module_name }} import dataset, features, tracking
-from {{ cookiecutter.__module_name }}.brief import Brief
+from {{ cookiecutter.__module_name }} import dataset, {% if cookiecutter.task == "forecasting" %}evaluation, {% endif %}tracking
+from {{ cookiecutter.__module_name }}.brief import Brief, load_brief
 from {{ cookiecutter.__module_name }}.config import (
     Paths,
+    load_training_config,
     read_json,
     write_json,
 )
@@ -25,35 +28,20 @@ def test_pipeline_leaves_raw_data_unchanged(finished_run: Paths) -> None:
     assert dataset.hash_data(raw) == record["data"]["sha256"]
 
 
-def test_prediction_matches_the_evaluated_model(finished_run: Paths, brief: Brief) -> None:
+{% include "tasks/" ~ cookiecutter.task ~ "/test_predictions.py" %}
+
+
+def test_saved_model_is_identical_after_loading(finished_run: Paths, tmp_path: Path) -> None:
     bundle = model.load_model(finished_run.model)
-    test = pd.read_csv(finished_run.test)
-    raw = dataset.read_raw(
-        finished_run.root / read_json(finished_run.run_record)["data"]["raw_path"]
-    )
-    raw = raw.set_index(brief.id_columns).loc[test.set_index(brief.id_columns).index].reset_index()
-    late = [brief.target_column, *brief.unavailable_at_prediction]
-    batch = dataset.validate_schema(raw.drop(columns=late), brief, for_prediction=True)
-    actual = predict.predict_frame(bundle, features.build_features(batch))
-    pd.testing.assert_frame_equal(actual, predict.predict_frame(bundle, test))
-
-
-def test_predict_step_writes_ids_and_predictions(finished_run: Paths, brief: Brief) -> None:
-    predict.run(finished_run)
-    result = pd.read_csv(finished_run.predictions)
-    assert len(result) == 20
-    assert {*brief.id_columns, "prediction"} <= set(result.columns)
-    assert brief.target_column not in result
-
-
-def test_saved_model_gives_the_same_predictions(finished_run: Paths, tmp_path: Path) -> None:
-    bundle = model.load_model(finished_run.model)
-    test = pd.read_csv(finished_run.test)
     model.save_model(bundle, tmp_path / "copy")
     copy = model.load_model(tmp_path / "copy")
-    np.testing.assert_allclose(
-        predict.predict_frame(copy, test).select_dtypes("number"),
-        predict.predict_frame(bundle, test).select_dtypes("number"),
+    assert copy.model.settings == bundle.model.settings
+    assert copy.metadata == bundle.metadata
+    source = finished_run.root / load_training_config(finished_run).data.scoring_path
+    brief = load_brief(finished_run)
+    batch = dataset.validate_schema(dataset.read_raw(source), brief, for_prediction=True)
+    pd.testing.assert_frame_equal(
+        model.predict_rows(copy, batch, brief), model.predict_rows(bundle, batch, brief)
     )
 
 

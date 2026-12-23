@@ -5,39 +5,82 @@
 # ready: describes the real project; no demo value may remain
 status: demo
 
-{% if cookiecutter.task == "classification" %}
+{% set task = cookiecutter.task %}
+{% if task == "classification" %}
 business_problem: "DEMO: customers of a fictional subscription service cancel their plan."
 decision_supported: "DEMO: which customers receive a retention offer each month."
-
-target_column: demo_churned
-{% else %}
+{% elif task == "regression" %}
 business_problem: "DEMO: a fictional subscription service cannot plan its monthly revenue."
 decision_supported: "DEMO: how much revenue to expect from each customer next month."
-
-target_column: demo_next_month_spend
+{% elif task == "forecasting" %}
+business_problem: "DEMO: fictional stores run out of a popular product."
+decision_supported: "DEMO: how many units each store orders for the next seven days."
+{% elif task == "anomaly_detection" %}
+business_problem: "DEMO: some payments of a fictional shop are entered wrongly or are abuse."
+decision_supported: "DEMO: which payments a person checks each day."
+{% else %}
+business_problem: "DEMO: a fictional shop sends every customer the same newsletter."
+decision_supported: "DEMO: how many versions of the newsletter to write, and for whom."
 {% endif %}
+
+{% include "tasks/" ~ task ~ "/brief.yaml" %}
+{% if task != "forecasting" %}
 # Columns that together identify one row. They are never used as features.
-id_columns: [demo_customer_id]
-prediction_time: "DEMO: on the first day of each month."
+id_columns: [{{ {"anomaly_detection": "demo_payment_id"}.get(task, "demo_customer_id") }}]
+{% endif %}
+prediction_time: "DEMO: {{ {"forecasting": "every evening, after the stores close", "anomaly_detection": "every night, for the payments of the day"}.get(task, "on the first day of each month") }}."
+{% if task in ["classification", "regression"] %}
 # Columns that are filled in only after the prediction is made.
-{% if cookiecutter.task == "classification" %}
-unavailable_at_prediction: [demo_cancel_reason]
+unavailable_at_prediction: [{{ {"classification": "demo_cancel_reason", "regression": "demo_next_month_items"}[task] }}]
+{% elif task == "forecasting" %}
+# Columns that are not known even for the last period when the forecast is made.
+unavailable_at_prediction: [demo_units_returned]
+{% elif task == "anomaly_detection" %}
+# Columns that are filled in only after the row is scored.
+unavailable_at_prediction: [demo_review_note]
 {% else %}
-unavailable_at_prediction: [demo_next_month_items]
+# Columns that are filled in only after the groups are used.
+unavailable_at_prediction: []
 {% endif %}
 
-{% if cookiecutter.task == "classification" %}
-# roc_auc, average_precision, f1, accuracy, balanced_accuracy or log_loss
+{% if task == "classification" %}
+# roc_auc, average_precision, f1, accuracy, balanced_accuracy, log_loss or mean_cost
 primary_metric: roc_auc
-# Minimum acceptable test score. For log_loss this is the maximum acceptable value.
+# Minimum acceptable test score. For log_loss and mean_cost this is the maximum acceptable value.
 minimum_score: 0.7
-{% else %}
+{% elif task == "regression" %}
 # r2, mae or rmse
 primary_metric: r2
 # Minimum acceptable test score. For mae and rmse this is the maximum acceptable error.
 minimum_score: 0.6
+{% elif task == "forecasting" %}
+# mae, rmse, wape or mase. Lower is better for all of them.
+primary_metric: mase
+# Maximum acceptable test error.
+minimum_score: 0.95
+{% elif task == "anomaly_detection" %}
+# With labels: average_precision, precision_at_budget or recall_at_budget.
+# Without labels: seed_stability or resample_stability.
+primary_metric: average_precision
+# How results are accepted: a minimum test score, a named person who reviews them, or both.
+minimum_score: 0.3
+reviewer: "DEMO: head of payments"
+{% else %}
+# silhouette, davies_bouldin or stability
+primary_metric: silhouette
+# How results are accepted: a minimum test score, a named person who reviews them, or both.
+# For davies_bouldin the score is the maximum acceptable value.
+minimum_score: 0.45
+reviewer: "DEMO: head of marketing"
 {% endif %}
 
+{% if task == "forecasting" %}
+# Forecasts are always tested on the final periods, so the strategy is always time.
+split:
+  strategy: time
+  column: demo_date
+
+{% else %}
 split:
   # random: rows are independent
   # group:  rows of the same group stay together, for example several per customer
@@ -46,6 +89,7 @@ split:
   # The group or time column. Leave empty for random.
   column: null
 
+{% endif %}
 # synthetic (demo only), public, internal, confidential or restricted
 data_sensitivity: synthetic
 

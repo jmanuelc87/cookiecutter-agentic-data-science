@@ -1,0 +1,2 @@
+- Other features or another scaling give other groups. There is no single correct result.
+- Do not treat the groups as fixed traits of the people or things in them.

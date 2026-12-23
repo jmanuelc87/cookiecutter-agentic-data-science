@@ -1,0 +1,10 @@
+target_column: demo_churned
+# For two classes: the class that the decision is about. For more classes: leave it empty and list
+# all of them in `classes`.
+positive_class: 1
+classes: null
+# Relative cost of each type of error. For two classes: false_positive and false_negative; they decide
+# the decision threshold. For more classes: the cost of missing a row of each class, by class name.
+error_costs:
+  false_positive: 1
+  false_negative: 2

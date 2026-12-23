@@ -1,0 +1,15 @@
+target_column: demo_units_sold
+# The time of each value. It is also the split column below.
+time_column: demo_date
+# Time between two values, as a pandas frequency: h, D, W-MON, MS, ...
+frequency: D
+# Time zone of the time column, for example UTC or Europe/Madrid.
+time_zone: UTC
+# Number of periods to forecast.
+horizon: 7
+# Columns that together identify one series. Use [] if there is only one series.
+series_id_columns: [demo_store]
+# Periods after which the pattern repeats: 7 for daily data with a weekly pattern. Empty if none.
+seasonal_period: 7
+# Columns whose future values are really known when the forecast is made, such as holidays.
+known_in_advance: [promotion]

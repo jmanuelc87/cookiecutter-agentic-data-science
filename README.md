@@ -1,6 +1,6 @@
 # Agent-friendly data science template
 
-A [Cookiecutter](https://cookiecutter.readthedocs.io/) template for tabular machine learning projects.
+A [Cookiecutter](https://cookiecutter.readthedocs.io/) template for machine learning projects.
 An AI agent, or a person, first chooses validated options, then writes the project-specific code in
 clearly marked places.
 
@@ -9,12 +9,29 @@ without accounts, servers or real data.
 
 | Choice | Options |
 |---|---|
-| Task | classification, regression |
-| Framework | scikit-learn, PyTorch |
+| Task | classification, regression, forecasting, anomaly detection, clustering |
+| Framework | scikit-learn, PyTorch (not for clustering) |
 | Experiment tracking | MLflow, Weights & Biases |
 | Data versioning | DVC, or Make alone |
 | Documentation site | MkDocs, or none |
 | License | none, MIT, Apache 2.0, MIT + No Claude 1.0 |
+
+## Tasks
+
+| `task` | Use it to | Models | Compared with |
+|---|---|---|---|
+| `classification` | predict one of two or more categories for each row | logistic regression, trees or a network | class frequencies |
+| `regression` | predict a number for each row | linear model, trees or a network | training median |
+| `forecasting` | predict the next periods of one or many related series | gradient boosting or a network on past values | last value, seasonal naive |
+| `anomaly_detection` | find unusual rows, with or without labels for evaluation | Isolation Forest or an autoencoder | robust z-score, random scores |
+| `clustering` | discover groups of rows | k-means | the same model on shuffled data |
+
+Each project has one task, and contains nothing of the others. Choose with care: it cannot be changed
+later. "Choose a task" in `AGENTS.md` helps with unclear cases. Not supported: several targets or labels
+per row, probabilistic or hierarchical forecasts, anomalies within sequences, and text or images.
+
+Without labels, anomalies are findings for a person to review, and so are the groups of a clustering
+project. Their results never claim to be proven.
 
 ## Generate a project
 
@@ -28,15 +45,15 @@ make check
 make pipeline
 ```
 
-Copy `examples/answers.json` and change it for your own project. `AGENTS.md` explains each option. The
+`examples/` has one answers file for each task: `answers.json` (classification),
+`answers-with-license.json` (regression, with a license), `forecasting.json`, `anomaly-detection.json` and
+`clustering.json`. Copy one and change it for your own project. `AGENTS.md` explains each option. The
 wrapper rejects unknown options, invalid values and template syntax, and never overwrites a folder. Add
 `--dry-run` to check the answers without generating. The new project records its options in
 `.template-answers.json`.
 
 To answer questions interactively instead, run `uvx cookiecutter <path to this repository>`. This
 skips the wrapper's checks and does not write `.template-answers.json`.
-
-`examples/answers.json` grants no license; `examples/answers-with-license.json` has one.
 
 ## Choose a license
 
@@ -64,7 +81,7 @@ one came from, when, and its SHA-256 checksum. Generation needs no network acces
 
 ## Customize a project
 
-1. Fill in `project_brief.yaml`: the target, the metric, the split strategy and what may leave the
+1. Fill in `project_brief.yaml`: the facts that the task needs, the metric, the split strategy and what may leave the
    machine. Set `status: ready`; validation then fails while demo values remain.
 2. Work through `CUSTOMIZE.md`. It lists every `AGENT:EXTEND` marker with its goal, files, constraints
    and the command that proves it is done.
@@ -86,8 +103,8 @@ Python version.
 ## Develop the template
 
 ```bash
-uv run pytest -n auto          # fast: generates and checks all 32 combinations, with rotating licenses
-uv run pytest -m full -n 4     # full: installs 8 projects and runs their commands
+uv run pytest -n auto          # fast: generates and checks all 72 combinations, with rotating licenses
+uv run pytest -m full -n 4     # full: installs 9 projects and runs their commands
 ```
 
 One fast test needs network access, to resolve PyTorch. CI runs the fast tests on every change, and
@@ -105,6 +122,34 @@ the full tests on `main` and on demand.
 6. Increase `_template_version`, and `version` in `pyproject.toml`. Run the fast and full tests.
 
 To add a value to an existing option, follow the same steps.
+
+### Add a task
+
+`train.py`, `predict.py`, `tracking.py`, the Make commands and the pipeline steps are the same for every
+task; a test compares them. The differences are in `templates/tasks/<task>/`, and code that several tasks
+share is in `templates/common/`. The project files include these fragments, so generated code reads as if
+it was written for one task.
+
+1. Add the value as in "Add an option". The five tasks are the examples to copy from.
+2. Create `templates/tasks/<task>/` with the files below. Every module offers the same functions:
+
+   | File | Content |
+   |---|---|
+   | `dataset.py`, `synthetic.py`, `data_problems.py` | `SCHEMA`, `make_synthetic_data`, `validate_schema` |
+   | `features.py` | `build_features`, `feature_columns`, `build_preprocessor` |
+   | `evaluation.py` | `TASK`, `METRICS` with direction and explanation, `split_frame`, `fold_frames`, `finish_model`, `score_model`, `baseline_estimators` |
+   | `model.py`, `candidates.yaml`, `network.py` | `candidate_models`, `build_estimator`, `fit_estimator`, `predict_rows` with the output columns |
+   | `plots.py` | `make_figures`, `error_analysis` |
+   | `brief.yaml`, `brief_types.py`, `brief_fields.py`, `brief_checks.py` | the facts that a person must give, and their checks |
+   | `test_*.py` | tests of the brief, guardrails, metrics and output columns |
+   | `rules.md`, `data_dictionary.md`, `model_card_*.md` | documentation |
+
+   `finish_model` learns everything else that the model needs, such as a threshold, from training rows
+   only. It returns a `FittedModel`, whose settings are saved with the model.
+3. The synthetic data needs a known pattern. The model must beat its baseline clearly for any seed.
+4. Look for conditions on `cookiecutter.task` in the project files, and extend them.
+5. In `tests/test_full.py`, add the output columns, and deliberate mistakes that the guardrail tests must
+   notice. Add an answers file to `examples/` and the project to `.github/workflows/ci.yml`.
 
 ### Add a license
 
