@@ -8,9 +8,11 @@ dependencies = ["cookiecutter>=2.7,<3", "jsonschema>=4.25"]
 
 [dependency-groups]
 dev = ["pytest>=9.0", "pytest-xdist>=3.8", "pyyaml>=6.0", "ruff>=0.15"]
+docs = ["zensical==0.1.7"]
 
 [tool.uv]
 package = false
+default-groups = ["dev", "docs"]
 
 [tool.ruff]
 line-length = 100

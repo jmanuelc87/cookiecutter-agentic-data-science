@@ -1,0 +1,32 @@
+# [person]: a person gave this fact.
+# [agent]: the agent wrote it, and a person checked it.
+status: ready  # [agent] set after every fact below was known
+
+business_problem: "Stores receive too much or too little stock."  # [person]
+decision_supported: "How many deliveries each store gets in the coming week."  # [person]
+
+target_column: sales_next_week  # [person]
+target_unit: "US dollars per week"  # [person]
+valid_range:
+  minimum: 0  # [person] sales are never negative
+  maximum: null
+id_columns: [store_id, week_start]  # [person]
+prediction_time: "Every Sunday evening, for the week that starts on Monday."  # [person]
+unavailable_at_prediction: [visitors_next_week]  # [agent] found in the column list
+
+primary_metric: mae  # [person] an error in currency is easy to discuss with planners
+minimum_score: 2500  # [person] for mae, this is the largest acceptable error
+
+split:
+  strategy: time  # [person] the model must work on future weeks
+  column: week_start  # [agent] the only date column
+
+data_sensitivity: internal  # [person]
+
+external_services:
+  data_allowed: false  # [person]
+  run_data_allowed: false  # [person] so W&B stays offline
+  cloud_gpu_allowed: true  # [person] the data may be copied to Lightning.ai
+
+other_constraints:
+  - "Stop the GPU machine after each training session."  # [person]

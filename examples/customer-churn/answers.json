@@ -1,0 +1,14 @@
+{
+  "project_name": "Customer Churn",
+  "description": "Predict which customers will cancel their subscription in the next month.",
+  "author_name": "Customer Analytics Team",
+  "github_owner": "",
+  "python_version": "3.12",
+  "task": "classification",
+  "framework": "sklearn",
+  "tracking": "mlflow",
+  "data_versioning": "dvc",
+  "docs": "mkdocs",
+  "license": "MIT",
+  "copyright_holder": "Example Subscriptions Ltd"
+}

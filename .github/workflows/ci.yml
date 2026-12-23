@@ -43,6 +43,7 @@ jobs:
           - clustering-sklearn
           - guardrails_notice
           - docs_need or nested_in
+          - stored_example
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2

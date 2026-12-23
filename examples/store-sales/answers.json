@@ -1,0 +1,14 @@
+{
+  "project_name": "Store Sales",
+  "description": "Predict the sales of each store for the coming week.",
+  "author_name": "Retail Planning Team",
+  "github_owner": "",
+  "python_version": "3.12",
+  "task": "regression",
+  "framework": "pytorch",
+  "tracking": "wandb",
+  "data_versioning": "dvc",
+  "docs": "mkdocs",
+  "license": "Apache-2.0",
+  "copyright_holder": "Example Stores Inc"
+}

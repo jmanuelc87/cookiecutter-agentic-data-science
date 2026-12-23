@@ -1,0 +1,14 @@
+$ make
+help         Show the available commands
+setup        Install the locked dependencies
+data         Validate the raw data
+features     Build features and split into training and test data
+train        Select and train a model on the training data
+evaluate     Score the model and the baselines on the test data
+predict      Apply the model to data.scoring_path
+pipeline     Run everything from data to evaluate
+promote      Make the evaluated candidate the champion (a person must confirm)
+lint         Check code style
+typecheck    Check types
+test         Run the tests with synthetic data
+check        Run lint, typecheck and test

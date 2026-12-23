@@ -1,0 +1,35 @@
+# [person]: a person gave this fact.
+# [agent]: the agent wrote it, and a person checked it.
+status: ready  # [agent] set after every fact below was known
+
+business_problem: "Labeling customers by hand is too slow, so most have no segment."  # [person]
+decision_supported: "Which newsletter each customer receives."  # [person]
+
+target_column: segment  # [person]
+positive_class: null
+classes: [new, loyal, occasional, at_risk]  # [person]
+error_costs:  # [person] missing a customer at risk is the worst error
+  new: 1
+  loyal: 1
+  occasional: 1
+  at_risk: 2
+id_columns: [customer_id]  # [person]
+prediction_time: "Once a week, for customers without a segment."  # [person]
+unavailable_at_prediction: [labeled_by, label_comment]  # [agent] filled in while labeling
+
+primary_metric: f1  # [person] with four segments, this is the average over the segments
+minimum_score: 0.6  # [person]
+
+split:
+  strategy: random  # [person] each customer has one row
+  column: null
+
+data_sensitivity: confidential  # [person]
+
+external_services:
+  data_allowed: false  # [person]
+  run_data_allowed: false  # [person]
+  cloud_gpu_allowed: false  # [person]
+
+other_constraints:
+  - "Marketing reviews a sample of every segment before the results are used."  # [person]
